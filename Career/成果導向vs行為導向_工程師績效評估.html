@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我們究竟在評估什麼？— 成果導向 vs 行為導向管理</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --a:#2563eb; --a-soft:#eff6ff; --b:#059669; --b-soft:#ecfdf5;
+    --warn:#dc2626; --warn-soft:#fef2f2; --gold:#b45309; --gold-soft:#fffbeb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;line-height:1.75}
+  .wrap{max-width:1000px;margin:0 auto;padding:48px 24px 80px}
+  header{text-align:center;margin-bottom:40px}
+  header .tag{display:inline-block;font-size:13px;letter-spacing:.15em;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:4px 14px;background:#fff}
+  header h1{font-size:34px;margin:18px 0 8px;line-height:1.35}
+  header p{color:var(--muted);margin:0;font-size:17px}
+  section{background:var(--card);border-radius:16px;padding:32px 36px;margin-bottom:28px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.04)}
+  h2{margin:0 0 20px;font-size:22px;display:flex;align-items:center;gap:12px}
+  h2 .no{display:inline-flex;width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;
+    align-items:center;justify-content:center;font-size:16px;flex:none}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  thead th{font-size:14px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line)}
+  tbody th{font-weight:600;color:#374151;width:24%;white-space:nowrap}
+  .col-a{background:var(--a-soft)} .col-b{background:var(--b-soft)}
+  thead .col-a{color:var(--a)} thead .col-b{color:var(--b)}
+  tr.group td,tr.group th{border-top:2px dashed var(--line)}
+  tr.verdict th,tr.verdict td{font-weight:700;font-size:17px;border-bottom:none}
+  .pill{display:inline-block;padding:2px 12px;border-radius:999px;font-size:14px;font-weight:700}
+  .pill.hi{background:#dbeafe;color:#1d4ed8} .pill.lo{background:#fee2e2;color:var(--warn)}
+  .pill.good{background:#d1fae5;color:#047857}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:14px}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+  .legend .l1::before{background:#a7f3d0} .legend .l2::before{background:#e5e7eb} .legend .l3::before{background:#fecaca}
+  .note-row td,.note-row th{color:var(--muted)}
+  .callout{margin-top:22px;padding:16px 20px;border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 10px 10px 0}
+  .callout b{color:var(--warn)}
+
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .vs .box{border-radius:12px;padding:20px 22px;border:1px solid var(--line)}
+  .vs .box h3{margin:0 0 12px;font-size:18px}
+  .vs .ok{background:var(--b-soft);border-color:#a7f3d0} .vs .ok h3{color:var(--b)}
+  .vs .ng{background:var(--warn-soft);border-color:#fecaca} .vs .ng h3{color:var(--warn)}
+  .vs dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}
+  .vs dt{color:var(--muted);white-space:nowrap} .vs dd{margin:0;font-weight:600}
+
+  ul.assume{margin:0 0 18px;padding-left:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  ul.assume li{padding:12px 16px;border-radius:10px;background:#f9fafb;border:1px solid var(--line);font-size:15px}
+  ul.assume li .k{font-size:12px;font-weight:700;letter-spacing:.05em;margin-right:6px;padding:1px 8px;border-radius:6px}
+  ul.assume li .k.work{background:#d1fae5;color:#047857} ul.assume li .k.life{background:#fee2e2;color:var(--warn)}
+  .qs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+  .qs .q{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:#fff}
+  .qs .q .n{font-size:13px;color:var(--warn);font-weight:700;letter-spacing:.08em}
+  .qs .q h4{margin:6px 0 8px;font-size:18px}
+  .qs .q p{margin:0;font-size:15px;color:#4b5563}
+
+  .hero{background:var(--ink);color:#fff;text-align:center;padding:48px 36px}
+  .hero .big{font-size:32px;font-weight:800;line-height:1.5;margin:0}
+  .hero .big em{font-style:normal;color:#fbbf24}
+  .hero .sub{display:flex;justify-content:center;gap:16px;margin:22px 0 26px;flex-wrap:wrap}
+  .hero .sub span{padding:8px 22px;border-radius:999px;font-size:18px;font-weight:700}
+  .hero .sub .s1{background:#065f46} .hero .sub .s2{background:#7f1d1d}
+  .hero blockquote{margin:0 auto;max-width:720px;font-size:17px;color:#d1d5db;border:none;padding:0}
+
+  .eng{background:var(--gold-soft);border:1px solid #fde68a}
+  .eng h2 .no{background:var(--gold)}
+  .factors{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+  .factors span{background:#fff;border:1px solid #fcd34d;color:var(--gold);border-radius:8px;padding:6px 14px;font-weight:600;font-size:15px}
+
+  .final{border:2px solid var(--ink)}
+  .final p{font-size:18px;margin:0}
+  .final p.key{margin-top:14px;font-size:21px;font-weight:800;line-height:1.6}
+  .final p.key mark{background:linear-gradient(transparent 55%,#fde68a 55%);color:inherit;padding:0 2px}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:36px}
+  @media (max-width:760px){
+    .vs,.qs,ul.assume{grid-template-columns:1fr}
+    section{padding:24px 20px}
+    header h1{font-size:26px} .hero .big{font-size:24px}
+    tbody th{white-space:normal}
+  }
+  @media print{
+    *{print-color-adjust:exact !important;-webkit-print-color-adjust:exact !important}
+    body{background:#fff} section{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="tag">管理案例討論</span>
+    <h1>成果導向管理 vs 行為導向管理</h1>
+    <p>工作成果與品質較好，不代表主管給予的評價就比較高</p>
+  </header>
+
+  <!-- 案例 -->
+  <section>
+    <h2><span class="no">0</span>案例：工程師績效評估對比</h2>
+    <table>
+      <thead>
+        <tr><th>評估項目</th><th class="col-a">A 工程師</th><th class="col-b">B 工程師</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>每週完成任務</th><td class="col-a">10 個</td><td class="col-b">6 個</td></tr>
+        <tr><th>工作品質</th><td class="col-a">良好</td><td class="col-b"><span class="pill good">優秀</span></td></tr>
+        <tr><th>工作成果</th><td class="col-a">數量較多</td><td class="col-b">品質較高</td></tr>
+        <tr class="group"><th>螢幕使用情況</th><td class="col-a">持續操作</td><td class="col-b">經常思考、閱讀文件</td></tr>
+        <tr><th>上廁所時間</th><td class="col-a">正常</td><td class="col-b">偶爾較長</td></tr>
+        <tr><th>下午吃零食</th><td class="col-a">沒有</td><td class="col-b">有</td></tr>
+        <tr><th>主管觀察</th><td class="col-a">看起來持續工作</td><td class="col-b">偶爾離開工作狀態</td></tr>
+        <tr class="group verdict"><th>主管最終評價</th><td class="col-a"><span class="pill hi">高</span></td><td class="col-b"><span class="pill lo">低</span></td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      上半部是<b>可驗證的工作成果</b>，下半部是<b>主管觀察到的日常行為</b>。
+      B 在成果品質上表現較好，最終評價卻比較低——評價似乎是被下半部決定的。
+    </div>
+  </section>
+
+  <!-- 一 -->
+  <section>
+    <h2><span class="no">1</span>兩種評估邏輯的差異</h2>
+    <table>
+      <thead>
+        <tr><th>比較面向</th><th class="col-b">成果導向管理</th><th style="background:var(--warn-soft);color:var(--warn)">行為導向管理</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>核心關注</th><td class="col-b">工作成果</td><td style="background:var(--warn-soft)">員工行為</td></tr>
+        <tr><th>工作效率</th><td class="col-b">任務完成度</td><td style="background:var(--warn-soft)">螢幕操作時間</td></tr>
+        <tr><th>工作品質</th><td class="col-b">程式品質、穩定性</td><td style="background:var(--warn-soft)">是否持續看起來很忙</td></tr>
+        <tr><th>工作自主性</th><td class="col-b">允許不同工作方式</td><td style="background:var(--warn-soft)">要求符合主管期待</td></tr>
+        <tr><th>評價依據</th><td class="col-b">可驗證的交付成果</td><td style="background:var(--warn-soft)">主管個人觀察與主觀判斷</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 二 -->
+  <section>
+    <h2><span class="no">2</span>這個案例真正反映的問題</h2>
+    <p style="margin:0 0 12px">假設 B 工程師：</p>
+    <ul class="assume">
+      <li><span class="k work">成果</span>完成的任務雖然較少，但程式品質更好</li>
+      <li><span class="k work">成果</span>花更多時間閱讀技術文件、思考架構</li>
+      <li><span class="k life">習慣</span>偶爾有較長的生理需求時間</li>
+      <li><span class="k life">習慣</span>下午吃零食，但沒有影響工作交付</li>
+    </ul>
+    <p style="margin:0">
+      如果主管因為<b>後面兩項行為</b>就給予較低的績效評價，那麼主管實際上評估的可能不是工程能力，
+      而是<b>員工是否符合自己期待的工作行為</b>。
+    </p>
+    <div class="qs">
+      <div class="q"><div class="n">質疑 01</div><h4>評估失焦</h4><p>是否把工作成果與個人生活習慣混為一談？</p></div>
+      <div class="q"><div class="n">質疑 02</div><h4>標準不一致</h4><p>是否所有員工都受到相同標準的評估？</p></div>
+      <div class="q"><div class="n">質疑 03</div><h4>主觀性過高</h4><p>是否主管個人觀感凌駕於客觀工作表現？</p></div>
+    </div>
+  </section>
+
+  <!-- 三 -->
+  <section class="hero">
+    <p class="big">我們究竟在評估<em>什麼</em>？</p>
+    <div class="sub"><span class="s1">工作成果？</span><span class="s2">還是員工是否符合主管期待的行為？</span></div>
+    <blockquote>
+      當績效考核逐漸從工作成果轉向日常行為監控，員工可能不再追求更好的工作品質，
+      而是開始追求如何讓自己<b style="color:#fff">「看起來」</b>更符合主管期待。
+    </blockquote>
+  </section>
+
+  <!-- 補充 -->
+  <section class="eng">
+    <h2><span class="no">+</span>工程管理補充觀念</h2>
+    <p style="margin:0">
+      <b>每週完成 10 個任務，不一定比完成 6 個任務更優秀。</b>
+      任務數量只是表面指標，評估時還應納入：
+    </p>
+    <div class="factors">
+      <span>任務複雜度</span><span>工作量</span><span>缺陷率</span><span>維護成本</span><span>實際價值</span>
+    </div>
+  </section>
+
+  <!-- 結論 -->
+  <section class="final">
+    <h2><span class="no">★</span>結論</h2>
+    <p>這張表真正想表達的，<b>不是「B 一定比 A 優秀」</b>，而是：</p>
+    <p class="key">即使 B 的工作品質更好，主管仍可能因為<mark>與工作成果無關的日常行為</mark>，而給予較低評價。</p>
+    <p style="margin-top:14px;color:var(--muted)">這才是這個案例最值得討論的管理問題。</p>
+  </section>
+
+  <footer>成果導向管理 vs 行為導向管理 · 案例討論整理</footer>
+</div>
+</body>
+</html>

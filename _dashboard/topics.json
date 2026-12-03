@@ -100,6 +100,17 @@
       ]
     },
     {
+      "id": "career",
+      "name": "Career",
+      "subtitle": "職場、管理與工程團隊",
+      "icon": "💼",
+      "color": "#e0662b",
+      "public": true,
+      "sources": [
+        { "type": "files", "dir": "Career" }
+      ]
+    },
+    {
       "id": "travel",
       "name": "Travel",
       "subtitle": "旅遊行程規劃",
