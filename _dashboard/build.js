@@ -7,7 +7,8 @@
  *   node _dashboard/build.js --public   只產生 scope=public 的 outputs（GitHub Actions 用）
  *
  * 來源類型（topics.json 的 sources，路徑相對於 repo 根目錄）：
- *   { "type": "files",      "dir": "Stock" }                              資料夾第一層的 .html，每個檔案一篇
+ *   { "type": "files",      "dir": "Stock" }                              資料夾第一層的 .html，每個檔案一篇；
+ *                                                                          沒有同名 .html 的 .pdf 也算一篇，摘要寫在 "desc": { "檔名.pdf": "…" }
  *   { "type": "file",       "path": "xxx.html" }                          單一檔案
  *   { "type": "subfolders", "dir": "../旅遊計畫", "entry": "行程規劃.html" } 每個子資料夾一篇；同名 .pdf/.md 附連結
  *   { "type": "link", "url": "https://…", "title": "…", "desc": "…", "added": "2026-11-24" }  外部網站連結
@@ -112,8 +113,15 @@ function collect(src) {
   } else if (src.type === 'files') {
     const dir = path.resolve(ROOT, src.dir);
     if (!isDir(dir)) { console.warn(`  ! 找不到資料夾：${src.dir}（略過）`); return out; }
-    for (const f of fs.readdirSync(dir)) {
-      if (/\.html?$/i.test(f) && !f.startsWith('.')) out.push(articleFromFile(path.join(dir, f)));
+    const names = fs.readdirSync(dir).filter(f => !f.startsWith('.'));
+    const htmlBases = new Set(names.filter(f => /\.html?$/i.test(f)).map(f => f.replace(/\.html?$/i, '')));
+    for (const f of names) {
+      if (/\.html?$/i.test(f)) out.push(articleFromFile(path.join(dir, f)));
+      // 獨立的 PDF（沒有同名 .html 的才算一篇；同名的會當成 .html 的附件）
+      else if (/\.pdf$/i.test(f) && !htmlBases.has(f.replace(/\.pdf$/i, ''))) {
+        const a = articleFromFile(path.join(dir, f), { title: f.replace(/\.pdf$/i, ''), note: 'PDF' });
+        out.push({ ...a, desc: clip((src.desc || {})[f] || '', 160), sections: 0 });
+      }
     }
   } else if (src.type === 'subfolders') {
     const dir = path.resolve(ROOT, src.dir);
