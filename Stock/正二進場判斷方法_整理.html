@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正二進場判斷方法</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #5b636e;
+    --line: #e3e5e8;
+    --accent: #c2410c;
+    --accent-soft: #fff1e8;
+    --good: #15803d;
+    --good-soft: #ecfdf3;
+    --bad: #b91c1c;
+    --bad-soft: #fef2f2;
+    --note-soft: #f1f5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a;
+      --card: #1d2024;
+      --text: #e6e8eb;
+      --muted: #9aa3ad;
+      --line: #2e3238;
+      --accent: #fb923c;
+      --accent-soft: #2a1d14;
+      --good: #4ade80;
+      --good-soft: #14241a;
+      --bad: #f87171;
+      --bad-soft: #2a1617;
+      --note-soft: #23272d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 20px 64px; }
+  header h1 { font-size: 2rem; margin: 0 0 8px; letter-spacing: .02em; }
+  header p { margin: 0; color: var(--muted); }
+  h2 {
+    font-size: 1.35rem;
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.1rem; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .num {
+    display: inline-grid; place-items: center;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: .9rem; font-weight: 700; flex: none;
+  }
+  .badge {
+    font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin: 16px 0;
+  }
+  .card.key { border-left: 4px solid var(--accent); }
+  .pitfalls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .pitfalls .card { margin: 0; }
+  .pitfalls strong { display: block; margin-bottom: 4px; }
+  .pitfalls span { color: var(--muted); font-size: .95rem; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num-cell, th.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 700; border-bottom: none; }
+  ul { margin: 8px 0; padding-left: 1.3em; }
+  li { margin: 2px 0; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+  .ok, .ng { border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+  .ok { background: var(--good-soft); }
+  .ng { background: var(--bad-soft); }
+  .ok b { color: var(--good); }
+  .ng b { color: var(--bad); }
+  .note {
+    background: var(--note-soft); border-radius: 8px; padding: 10px 14px;
+    color: var(--muted); font-size: .9rem; margin-top: 12px;
+  }
+  .highlight { color: var(--accent); font-weight: 700; }
+  .explain {
+    border: 1px dashed var(--line); border-radius: 8px;
+    padding: 12px 16px; margin-bottom: 14px; font-size: .95rem;
+  }
+  .explain p { margin: 6px 0; }
+  .explain pre {
+    background: var(--note-soft); border-radius: 6px; padding: 10px 12px; margin: 8px 0;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: .9rem; overflow-x: auto;
+  }
+  .note ul { margin: 6px 0 0; }
+  .summary {
+    background: var(--accent-soft);
+    border-radius: 12px; padding: 22px; font-size: 1.1rem; font-weight: 600; text-align: center;
+  }
+  footer { margin-top: 40px; color: var(--muted); font-size: .85rem; text-align: center; }
+  @media print { * { print-color-adjust: exact !important; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>正二進場判斷方法</h1>
+  <p>以 00631L（元大台灣 50 正 2）為例：判斷現在適不適合使用正二的五大指標</p>
+</header>
+
+<h2>為什麼正二不能只看大盤漲跌</h2>
+<div class="pitfalls">
+  <div class="card"><strong>買在短期高點</strong><span>看對長期方向，進場時機卻追在高檔。</span></div>
+  <div class="card"><strong>震盪侵蝕報酬</strong><span>大盤最後有漲，但中間的來回震盪會吃掉報酬。</span></div>
+  <div class="card"><strong>回檔虧損加速</strong><span>槓桿放大跌幅，虧損速度比預期快。</span></div>
+</div>
+<p>所以判斷能不能用正二，要同時看下面五個面向，不能只靠單一指標。</p>
+
+<h2>五大判斷指標</h2>
+
+<div class="card">
+  <h3><span class="num">1</span>大盤趨勢：多頭是否成立</h3>
+  <p>觀察加權指數及 0050 的三條均線：</p>
+  <table>
+    <tr><th>均線</th><th>代表</th></tr>
+    <tr><td>20 日線</td><td>短期趨勢</td></tr>
+    <tr><td>60 日線</td><td>中期趨勢</td></tr>
+    <tr><td>120 日線</td><td>長期趨勢</td></tr>
+  </table>
+  <div class="split">
+    <div class="ok"><b>理想環境</b>
+      <ul>
+        <li>20 日線、60 日線都向上</li>
+        <li>價格站在 20 日線與 60 日線之上</li>
+        <li>20 日線逐漸高於 60 日線（多頭排列）</li>
+      </ul>
+    </div>
+    <div class="ng"><b>避開</b>
+      <ul>
+        <li>指數持續跌破 60 日線</li>
+        <li>均線向下</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="num">2</span>RSI(14)：是不是在追高</h3>
+  <div class="explain">
+    <p><b>什麼是 RSI？</b>RSI（Relative Strength Index，相對強弱指標）用 0～100 的數字表示最近一段時間是買方比較強，還是賣方比較強。RSI(14) 代表看最近 14 天（或 14 根 K 棒）。</p>
+    <pre>RS  = 14 天平均上漲幅度 ÷ 14 天平均下跌幅度
+RSI = 100 − 100 ÷ (1 + RS)</pre>
+    <p><b>例子：</b>最近 14 天平均每天漲 2 點、跌 1 點 → RS = 2 → RSI = 100 − 100 ÷ 3 ≈ <b>66.7</b>，漲的力道明顯比跌大。</p>
+    <ul>
+      <li>14 天只漲不跌 → RSI = 100</li>
+      <li>14 天只跌不漲 → RSI = 0</li>
+      <li>漲跌力道差不多 → RSI 在 50 附近</li>
+    </ul>
+  </div>
+  <table>
+    <tr><th>RSI(14)</th><th>解讀</th></tr>
+    <tr><td>&lt; 30</td><td>超賣，觀察是否反彈</td></tr>
+    <tr><td>30～40</td><td>弱勢區</td></tr>
+    <tr><td>40～60</td><td>相對健康的觀察區</td></tr>
+    <tr><td>60～70</td><td>多頭偏強</td></tr>
+    <tr><td>&gt; 70</td><td>過熱，避免追價</td></tr>
+  </table>
+  <div class="note">
+    <b>使用時要注意</b>
+    <ul>
+      <li><b>它看的是「漲得快不快」，不是「會不會繼續漲」。</b>強勢多頭時 RSI 可以在 70 以上待很久，看到 70 就賣可能太早下車；空頭時也可能一路停在 30 以下。</li>
+      <li><b>適合檢查「是不是在追高」，不適合單獨決定買賣。</b>要搭配均線趨勢一起看，這也是它排在波動率之後的原因。</li>
+      <li><b>背離：</b>價格創新高、RSI 卻沒創新高，代表上漲力道在減弱。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card key">
+  <h3><span class="num">3</span>波動率：正二最關鍵的指標 <span class="badge">比 RSI 更重要</span></h3>
+  <p>正二追求的是<strong>每日</strong>兩倍報酬，不是長期累積報酬的兩倍，所以震盪本身就會造成耗損（波動耗損）。</p>
+  <table>
+    <tr><th></th><th class="num-cell">台灣 50</th><th class="num-cell">正二（理論）</th></tr>
+    <tr><td>第一天</td><td class="num-cell">+5%</td><td class="num-cell">+10%</td></tr>
+    <tr><td>第二天</td><td class="num-cell">−5%</td><td class="num-cell">−10%</td></tr>
+    <tr class="total"><td>兩天累積</td><td class="num-cell">−0.25%<br><small>1.05 × 0.95</small></td><td class="num-cell highlight">−1%<br><small>1.10 × 0.90</small></td></tr>
+  </table>
+  <p>指數只跌 0.25%，正二卻跌了 1%，是指數跌幅的 <span class="highlight">4 倍</span>，不是 2 倍。</p>
+  <div class="split">
+    <div class="ok"><b>較適合</b>
+      <ul><li>趨勢明確、波動相對穩定</li></ul>
+    </div>
+    <div class="ng"><b>較不適合</b>
+      <ul>
+        <li>大漲大跌、方向不明</li>
+        <li>下跌趨勢中的反彈（特別小心）</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="num">4</span>成交量：上漲有沒有資金支持</h3>
+  <div class="split">
+    <div class="ok"><b>健康型態</b>
+      <ul>
+        <li>上漲時量增</li>
+        <li>回檔時量縮</li>
+        <li>突破前高時有量</li>
+      </ul>
+    </div>
+    <div class="ng"><b>警訊</b>
+      <ul><li>指數上漲但成交量持續萎縮，可能缺乏買盤</li></ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="num">5</span>國際市場：外部風險</h3>
+  <p>台灣 50 權重高度集中在大型電子與半導體，要一起看：</p>
+  <ul>
+    <li>美國 Nasdaq</li>
+    <li>費城半導體指數（SOX）</li>
+    <li>台積電 ADR</li>
+    <li>美國 10 年期公債殖利率</li>
+    <li>VIX 恐慌指數</li>
+  </ul>
+  <div class="note">Nasdaq 與 SOX 若同步轉弱，不要只因為台股短暫反彈就進場。</div>
+</div>
+
+<h2>2026-11-26 的市場狀況</h2>
+<div class="card">
+  <table>
+    <tr><th>日期</th><th class="num-cell">加權指數單日漲跌</th></tr>
+    <tr><td>11/20</td><td class="num-cell">−6.23%</td></tr>
+    <tr><td>11/24</td><td class="num-cell">+8.99%</td></tr>
+  </table>
+  <p>近期漲跌極度劇烈，<strong>不能只看反彈就認定多頭重新成立</strong>，應先確認趨勢是否真正反轉，不要急著追正二。這正是第 3 點提到、波動耗損最傷正二的環境。</p>
+  <p>元大投信的 00631L 官方資料也提醒：<strong>這是策略交易型產品，不適合長期持有。</strong></p>
+  <div class="note">上表數字出自非官方網站（yata.suhul.us），未經查證。</div>
+</div>
+
+<h2>一句話總結</h2>
+<div class="summary">
+  不是猜明天漲或跌，而是找「趨勢明確、波動可控、有量支撐、國際市場不扯後腿」的環境，再用正二。
+</div>
+
+<footer>本文為學習筆記整理，不構成投資建議。</footer>
+
+</main>
+</body>
+</html>

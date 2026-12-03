@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投資・交易・投機 第一堂課程筆記</title>
+<style>
+  :root {
+    --bg: #faf9f6;
+    --paper: #ffffff;
+    --ink: #22201c;
+    --muted: #6b6760;
+    --line: #e6e2da;
+    --accent: #b5532c;
+    --accent-soft: #fbefe9;
+    --note: #f4f1ea;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+    line-height: 1.8;
+    font-size: 16px;
+  }
+  main {
+    max-width: 860px;
+    margin: 40px auto;
+    padding: 48px 56px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  h1 { font-size: 30px; line-height: 1.35; margin: 0 0 8px; }
+  .byline { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  h2 {
+    font-size: 21px;
+    margin: 48px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--line);
+    scroll-margin-top: 16px;
+  }
+  h3 { font-size: 17px; margin: 26px 0 8px; color: #3d3a35; }
+  p { margin: 0 0 14px; }
+  .toc {
+    background: var(--note);
+    border-radius: 8px;
+    padding: 16px 22px;
+    font-size: 15px;
+  }
+  .toc strong { display: block; margin-bottom: 6px; }
+  .toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 28px; }
+  .toc li { margin-bottom: 4px; break-inside: avoid; }
+  .toc a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted var(--muted); }
+  .toc a:hover { color: var(--accent); border-color: var(--accent); }
+  .table-wrap { overflow-x: auto; margin: 8px 0 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { background: var(--note); font-weight: 600; white-space: nowrap; }
+  td:first-child { white-space: nowrap; font-weight: 600; color: #3d3a35; }
+  .note {
+    background: var(--note);
+    border-left: 4px solid #c9c2b4;
+    padding: 12px 16px;
+    border-radius: 4px;
+    color: #4a463f;
+    font-size: 15px;
+    margin: 14px 0;
+  }
+  .note p:last-child, .note ul:last-child { margin-bottom: 0; }
+  .highlight {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    padding: 14px 18px;
+    border-radius: 4px;
+    font-size: 17px;
+    font-weight: 500;
+  }
+  ol, ul { padding-left: 24px; margin: 0 0 14px; }
+  li { margin-bottom: 8px; }
+  .label { font-weight: 600; color: var(--accent); }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { display: flex; gap: 10px; align-items: flex-start; }
+  .checklist input { margin-top: 7px; width: 17px; height: 17px; accent-color: var(--accent); flex-shrink: 0; }
+  .checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .sources li { font-size: 15px; color: #4a463f; }
+  @media (max-width: 720px) {
+    main { margin: 0; padding: 28px 20px; border-radius: 0; border: none; }
+    .toc ol { columns: 1; }
+  }
+  @media print {
+    * { print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
+    body { background: #fff; }
+    main { margin: 0; border: none; }
+    .toc { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>投資・交易・投機 第一堂課程筆記</h1>
+<div class="byline">2026年12月1日 · @Someone</div>
+
+<nav class="toc">
+  <strong>目錄</strong>
+  <ol>
+    <li><a href="#s1">課程總覽</a></li>
+    <li><a href="#s2">投資、交易、投機的比較</a></li>
+    <li><a href="#s3">宏觀背景：法幣、信用與美元體系</a></li>
+    <li><a href="#s4">台股制度風險：當沖與違約交割</a></li>
+    <li><a href="#s5">市場隨機性與交易心理</a></li>
+    <li><a href="#s6">基本面分析</a></li>
+    <li><a href="#s7">籌碼面分析</a></li>
+    <li><a href="#s8">技術面分析</a></li>
+    <li><a href="#s9">指數、期貨與量化交易工具</a></li>
+    <li><a href="#s10">資產配置、匯率風險與主動型基金</a></li>
+    <li><a href="#s11">延伸資源與待查證事項</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<h2 id="s1">課程總覽</h2>
+<p class="highlight">本堂核心：先分清楚「投資、交易、投機」三種賺錢方式，再依自己的個性、時間與資本選擇適合的一種。</p>
+<ul>
+  <li>講者自身以交易為主：不押方向，靠市場結構、規則與波動率賺取正期望值。</li>
+  <li>課程依序帶過宏觀貨幣體系、台股制度風險、基本面／籌碼面／技術面，以及資產配置與匯率風險。</li>
+  <li>沒時間研究、也不適合短線的人，最簡單的選擇是長期持有大盤指數 ETF（如 0050）。</li>
+  <li>下次可能延伸的主題：量化交易、選擇權、串接券商 API 寫程式交易、買方與賣方外資。</li>
+</ul>
+
+<!-- 2 -->
+<h2 id="s2">投資、交易、投機的比較</h2>
+<p>三者差在獲利來源：投資吃成長，交易吃價差與定價錯誤，投機押方向。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>維度</th><th>投資</th><th>交易</th><th>投機</th></tr></thead>
+  <tbody>
+    <tr><td>獲利來源</td><td>企業與經濟的長期成長（正和賽局）</td><td>市場結構、規則、波動率、定價錯誤</td><td>價格漲跌方向、消息與情緒</td></tr>
+    <tr><td>持有時間</td><td>數年到數十年</td><td>秒、日、週到數月</td><td>不固定，多為短線</td></tr>
+    <tr><td>決策依據</td><td>基本面、商業模式、財務狀況</td><td>期望值、統計規律、商品規則</td><td>盤面感覺、消息、追漲殺跌</td></tr>
+    <tr><td>代表玩家</td><td>長期持有者、退休基金</td><td>自營商、造市商、程式交易公司、對沖基金</td><td>大部分無計畫的短線散戶</td></tr>
+    <tr><td>對漲跌的態度</td><td>期待長期向上</td><td>方向不重要，等結構出現才出手</td><td>必須猜對方向</td></tr>
+    <tr><td>期望值</td><td>長期為正</td><td>有驗證過的策略才為正</td><td>大多為負</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>重點觀念</h3>
+<ul>
+  <li>程式交易公司叫「交易公司」而非「投資公司」，因為它們靠市場錯價賺錢，不靠漲跌。</li>
+  <li>交易不是天天進場；沒有結構就不做，避免在不擅長的領域過度交易。</li>
+  <li>當沖只是「不留倉」的時間框架，有計畫、有期望值就是交易，沒計畫就是投機。</li>
+  <li>別騙自己在投資：短線套牢後改口「長期持有」，是最常見的策略錯置。</li>
+  <li>結算日遇到漲跌停時，現貨與期貨／選擇權可能出現價差，有套利空間。</li>
+  <li>選擇方式時考量三件事：個性（能否承受波動、執行停損）、時間（能否盯盤）、資本規模。</li>
+</ul>
+
+<!-- 3 -->
+<h2 id="s3">宏觀背景：法幣、信用與美元體系</h2>
+<p>現代貨幣建立在信用上：國家抵押未來的成長發行債務，央行再依此發行貨幣，所以長期來看整體經濟是正和賽局。</p>
+<ul>
+  <li><span class="label">法幣（法定貨幣）：</span>脫離金本位後，貨幣的本質是債務與信用；國債就是把未來的成長提前拿來用。</li>
+  <li><span class="label">正和 vs 零和：</span>短線期貨、選擇權是零和（你賺的是別人賠的）；實體經濟與股市長期因生產力與信用擴張而變大，是正和。參考影片：Ray Dalio《經濟機器是怎樣運行的》。</li>
+  <li><span class="label">美元體系：</span>二戰後美國經濟最強，形成「美國為主要進口與消費國、其他國家為出口與代工國」的分工，各國也傾向維持匯率穩定以降低對貿易的衝擊。</li>
+  <li><span class="label">時間點補充：</span>二戰結束於 1945 年（布雷頓森林體系，美元與黃金掛鉤）；1971 年美元與黃金脫鉤，才進入現代信用法幣時代。課堂口述的「1970 年代二戰之後」宜以此為準。</li>
+  <li><span class="label">效率市場假說：</span>理論上資訊充足時價格應合理、沒有錯價；實務上錯價每天都在發生，市場效率取決於流動性，程式交易公司就是靠這些錯價獲利。</li>
+</ul>
+
+<!-- 4 -->
+<h2 id="s4">台股制度風險：當沖與違約交割</h2>
+<p class="highlight">「無成本當沖」看似不用本金，但只要收盤前沖不掉，就會掛進交割或借券的制度風險。</p>
+<p><span class="label">為什麼可以「無本」當沖：</span>當日沖銷只結算價差，只要券商核給額度就能反覆買賣，帳戶裡不必有足額本金。過去不少「老師」以此招收學員。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>情境</th><th>收盤前沖不掉的後果</th><th>最大風險</th></tr></thead>
+  <tbody>
+    <tr><td>做多（先買後賣）</td><td>轉為現股買進，T+2 交割日要準備足額價金</td><td>錢不夠 → 違約交割</td></tr>
+    <tr><td>做空（先賣後買）</td><td>手上沒券，必須借券交付；券商沒券時要向市場標借</td><td>流動性差的個股可能出現極高的「當日最貴券」借券費</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>重點補充</h3>
+<ul>
+  <li>當沖需先取得券商資格與額度（門檻與額度講者不確定，見文末待查證）。</li>
+  <li>期貨採保證金制，虧損會被追繳或強制平倉，沒有股票「先下單、T+2 才發現沒錢」的問題。</li>
+  <li>短線當沖者的月成交金額常是本金的 20–50 倍，約 200 萬本金就能刷到一億成交額。</li>
+  <li>大多數當沖是負期望值：手續費、稅、滑價加上過度交易，長期賺錢的人很少。</li>
+</ul>
+<div class="note"><strong>營業員生態：</strong>營業員為「低底薪＋成交量級距獎金」，月成交額上億的客戶是重要大戶。客戶一旦違約交割，損失與責任會掛在該營業員身上，所以 T+2 要補錢時營業員往往比客戶更急。也有營業員故意不給手續費折扣，篩掉高風險小額刷單客。課堂結論：這種當沖方式不可取，盡量避免。</div>
+
+<!-- 5 -->
+<h2 id="s5">市場隨機性與交易心理</h2>
+<p>短期價格是隨機漫步，好方法不是猜對漲跌，而是不論怎麼震盪你都承受得住。</p>
+<ul>
+  <li><span class="label">投機的本質是情緒反射：</span>看到上漲就想追、看到下跌就想空，沒有依據，只是在享受多巴胺的刺激。</li>
+  <li><span class="label">隨機漫步／布朗運動：</span>預設價格是隨機的，不會一直漲也不會一直跌。</li>
+  <li><span class="label">重倉留倉的代價：</span>遇到「一天漲、一天跌」的盤勢很快就撐不住。關稅戰期間曾有人重壓後被斷頭，隔天市場就反彈；PTT 股版類似案例很多。</li>
+  <li><span class="label">「穩定高報酬」是警訊：</span>馬多夫（Bernie Madoff）曾任納斯達克董事會主席，後來以偽造報酬的龐氏騙局（用新資金發舊投資人的「獲利」）吸金，2008 年擠兌後爆發，帳面金額約 648 億美元，被判 150 年。市場沒有無風險的穩定高報酬。</li>
+</ul>
+
+<!-- 6 -->
+<h2 id="s6">基本面分析</h2>
+<p>基本面看公司的營收、財報、獲利、成長與產業競爭力，但財報反映的是過去，屬於落後指標。</p>
+<div class="note"><strong>三大分析面：</strong>基本面、籌碼面、技術面。講者認為分析師愛講基本面與技術面，是因為容易理解、好做成圖表吸引會員；兩者都是落後指標，照著推薦進場容易被套。專職投資人更重視籌碼面。</div>
+<h3>可用工具</h3>
+<ul>
+  <li>台股基本資料是公開資訊：Yahoo 股市、財報分析網站、券商 API 都拿得到，網站已整理好獲利能力、安全性、成長率與價格評估。</li>
+  <li>也因為太公開，鑑別度低。</li>
+  <li>美股標的數量大、詳細資料多需付費或向調研公司購買。</li>
+</ul>
+<p><span class="label">長期持有個股要看什麼：</span>商業模式、競爭優勢（如市佔率）、財務狀況，特別是自由現金流。不想選股就買 0050。</p>
+<h3>案例一：川湖（伺服器滑軌）</h3>
+<ul>
+  <li>全球伺服器滑軌市佔第一，是基本面護城河的代表。</li>
+  <li>課堂所述：股價從高點約 15,085 回到約 7,845，約半價。</li>
+  <li>講者解釋：年初市場把 AI 伺服器的樂觀預期提前反映進股價；銅是伺服器與電子工業最常用的金屬，銅期貨可視為產業需求的先行指標。銅價從高點回落且未回到高點，代表後續需求還沒回來。</li>
+</ul>
+<h3>案例二：築間（餐飲）— 講者的解讀</h3>
+<ul>
+  <li>自由現金流持續減少，而餐飲業大量使用現金、不能拖欠供應商貨款。</li>
+  <li>董監持股比例高，又持續買回庫藏股；講者認為目的是拿股票向銀行或券商質押，換取現金支付貨款。</li>
+  <li>重點：公司欠錢不會倒，跳票、借不到錢才會倒，所以流動性比什麼都重要。</li>
+</ul>
+<div class="note"><strong>一次投入 vs 分批投入：</strong>講者引用周冠男教授的研究（追蹤約 50 年資料），結論是一次性投入的成長率較好，「不擇時」最好。</div>
+
+<!-- 7 -->
+<h2 id="s7">籌碼面分析</h2>
+<p>籌碼面就是看「錢往哪裡流」：誰在買、誰在賣、哪個產業與龍頭股最受資金青睞。</p>
+<h3>券商分點</h3>
+<ul>
+  <li>台股每天盤後公佈各券商分點進出，是專職投資人的每日功課。</li>
+  <li>可付費、看券商網站，或用程式爬取。</li>
+  <li>追蹤特定大戶分點跟單是一種投機做法，但有效。</li>
+  <li>個股有主力；指數量體太大，通常沒有單一主力。</li>
+  <li>資金量體決定做法：資金太大時，市場沒有足夠的流動性讓你當沖。</li>
+</ul>
+<h3>三大法人</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>法人</th><th>組成</th><th>課堂重點</th></tr></thead>
+  <tbody>
+    <tr><td>外資</td><td>境外機構、長線基金、對沖基金、投資銀行；又分買方與賣方</td><td>最難界定；登記在案約 15,000 多家，活躍的不到 1,000 家；也包含台灣資金經海外法人回投的部位</td></tr>
+    <tr><td>投信</td><td>國內投信公司，資金多來自散戶</td><td>發行基金與 ETF</td></tr>
+    <tr><td>自營商</td><td>券商用自有資金交易的部門</td><td>交易員按業績淘汰，實力強；選擇權週三、週五結算前跟著觀察其部位較有機會</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>大戶的限制與手法</h3>
+<ul>
+  <li>單一個人或法人的單日交易額有上限，資金十億以上的大戶會開公司戶、分散多個分點，甚至到海外設公司。</li>
+  <li>常見 499、487 張的掛單，講者說是為了避開單筆 500 張以上的申報門檻。</li>
+  <li><span class="label">鎖漲停＋個股期貨反手空：</span>先用現貨鎖漲停，再在個股期貨建立空單，然後抽單、賣出現貨打開漲停，賺期貨的錢。現貨做多、期貨做空，方向風險互相抵銷。</li>
+  <li>反過來全面跌停時，也可以買現貨並用個股選擇權避險。</li>
+</ul>
+<h3>美股的籌碼公開資訊</h3>
+<ul>
+  <li><span class="label">13F 報告：</span>管理資產 1 億美元以上的機構每季要公佈持股，所以巴菲特的持股是公開的。</li>
+  <li>國會議員持股也需公開；講者提到其績效比巴菲特還好，有網站專門追蹤。</li>
+</ul>
+
+<!-- 8 -->
+<h2 id="s8">技術面分析</h2>
+<p>技術面是在找「市場模式」：交易者有特定行為，價格與波動率會在特定時間規律地放大與縮小。</p>
+<h3>多時間週期並排看</h3>
+<ul>
+  <li>例如黃金期貨（GC）同時看 2 小時 K 與 30 分鐘 K，十字線同步移動。</li>
+  <li>大週期判斷趨勢位置，小週期找進場點。</li>
+  <li>長期均線與短期均線糾結走平時，不要猜方向，等它表態再跟，或做雙向策略。</li>
+</ul>
+<h3>商品期貨 vs 指數期貨</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th></th><th>商品期貨</th><th>指數期貨</th></tr></thead>
+  <tbody>
+    <tr><td>指標的年代</td><td>多數技術指標誕生於 1920–1970 年代，當時以商品期貨為主</td><td>1970 年代後才發展</td></tr>
+    <tr><td>走勢特性</td><td>趨勢出現後常沿同方向延續，指標較好用</td><td>波動特性（ATR）不同，指標不見得準</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>回測時不要把同一個指標套用在所有商品；先想清楚目的、適用指標與時間週期。</li>
+  <li>美國重要數據公佈後（台灣晚上），商品期貨常單邊直上或直下，適合趨勢跟隨策略。</li>
+</ul>
+<h3>價量關係與內外盤</h3>
+<ul>
+  <li>KD、MACD 等指標都來自價格；另一類是「量」。</li>
+  <li><span class="label">外盤量：</span>用賣方的價格（較高價）成交，代表買方急著買。</li>
+  <li><span class="label">內盤量：</span>用買方的價格（較低價）成交，代表賣方急著賣。</li>
+  <li>坊間看盤軟體常把各價位累積的內外盤量畫出來：大量買盤承接的價位形成支撐。</li>
+  <li>震盪區若主動買量多且帶量突破，通常會繼續走高。</li>
+  <li>注意顏色：台股紅漲綠跌，美股與 TradingView 預設綠漲紅跌。</li>
+</ul>
+<h3>風控</h3>
+<ul>
+  <li><span class="label">移動停損：</span>獲利後把停損點逐步上移，交給程式執行。</li>
+  <li>不想被洗出場時，可撤掉停損單，改買 Put 鎖住下檔風險。</li>
+  <li>入門可讀書，例如陳雨農的著作（附有實際對帳單），也可以讓 AI 分析書中的交易紀錄還原策略。</li>
+</ul>
+
+<!-- 9 -->
+<h2 id="s9">指數、期貨與量化交易工具</h2>
+<p>指數是指數公司依公開規則算出來的總和，1970 年代後指數期貨取代原物料期貨成為市場主流。</p>
+<div class="note"><strong>跨商品看盤清單（講者示範）：</strong>S&amp;P 500 期貨、納斯達克期貨、美國債券期貨、日圓、黃金、銅。不同商品互相連動（包括 CFD），不懂它們的關係就難全面理解市場；但非專業交易者不必全懂。</div>
+<h3>指數公司</h3>
+<ul>
+  <li>證交所不是公家機關；臺灣指數公司是其子公司，只負責指數編製與授權。</li>
+  <li>定期編製市值加權、臺灣 50 等指數，0050 就是追蹤臺灣 50 指數。</li>
+  <li>國際指數公司如 MSCI；S&amp;P 500、納斯達克指數分別由各自公司編製。</li>
+</ul>
+<h3>量化交易的典範：大獎章基金</h3>
+<ul>
+  <li>文藝復興科技公司（創辦人 James Simons）旗下的封閉基金。</li>
+  <li>課堂所述：規模約 50 億美元，年複合報酬 60% 以上，用短週期（如 5 分 K）分析市場模式。</li>
+  <li>規模不大是因為短線策略受流動性限制。</li>
+  <li>延伸閱讀：《洞悉市場的人》（The Man Who Solved the Market）。</li>
+</ul>
+<h3>TradingView 功能</h3>
+<ul>
+  <li><span class="label">策略回測：</span>設定初始資金，產出獲利、基準比較與每筆交易紀錄。</li>
+  <li><span class="label">K 線回放：</span>一步步重播歷史行情。</li>
+  <li>設定快訊並串接交易程式，可自動下單；也可用 Python 串 API。</li>
+  <li><span class="label">缺點：</span>報價會延遲；AI 功能需另外付費。</li>
+</ul>
+
+<!-- 10 -->
+<h2 id="s10">資產配置、匯率風險與主動型基金</h2>
+<p>穩健理財可以用股債搭配的資產配置，但在台灣買債券、黃金等海外資產，要先處理匯率風險。</p>
+<ul>
+  <li><span class="label">資產配置：</span>專職投資人常把資金分成「投資部位」與「投機／交易部位」；小資族可大部分長期持有、小部分練習交易。</li>
+  <li><span class="label">匯率風險：</span>美元計價資產（如美債 ETF TLT）在新台幣升值時，換算回台幣會縮水。</li>
+  <li><span class="label">算一下：</span>美元兌台幣從 33 回到 30，就算資產本身不動，台幣價值也少約 9%（課堂說「約一成」）。</li>
+  <li>去年貿易戰時台幣曾快速升值到 29 左右，美元債券資產換算台幣受影響。</li>
+  <li><span class="label">講者觀點：</span>匯率在 33 的高檔時，不宜持有美元資產；台灣是出口國，匯率政策也是風險來源。</li>
+  <li>買基金前檢查持有內容與幣別比例，要有自己的判斷，不要只聽理專說「現在美元便宜」。</li>
+  <li><span class="label">主動型基金：</span>管理費比例較高，近來投信大量募集，且常操作期貨與選擇權部位，要小心。</li>
+</ul>
+
+<!-- 11 -->
+<h2 id="s11">延伸資源與待查證事項</h2>
+<div class="note">以下數字是講者口述且自己也不確定，或未經查證，引用前請先確認官方規定。</div>
+<ul class="checklist">
+  <li><input type="checkbox" id="v1"><span>現股當沖的開戶門檻與額度（課堂說「最低約 50 萬、三個月內約 20 筆」）</span></li>
+  <li><input type="checkbox" id="v2"><span>標借／議借的借券費上限（課堂說「一天利息 10%」）</span></li>
+  <li><input type="checkbox" id="v3"><span>單一分點或單一帳戶的單日交易上限（課堂說「50 億」）</span></li>
+  <li><input type="checkbox" id="v4"><span>單筆 500 張以上的申報規定</span></li>
+  <li><input type="checkbox" id="v5"><span>營業員每月業績門檻（課堂說「3,000 或 5,000 萬」）</span></li>
+  <li><input type="checkbox" id="v6"><span>大獎章基金的規模與報酬率（費前與費後差很多）</span></li>
+</ul>
+<h3>延伸資源</h3>
+<ul class="sources">
+  <li>影片：Ray Dalio《經濟機器是怎樣運行的》</li>
+  <li>書：《洞悉市場的人》（Gregory Zuckerman）</li>
+  <li>書：陳雨農的交易著作</li>
+  <li>周冠男教授關於指數化與一次投入的研究</li>
+  <li>工具：TradingView、Yahoo 股市、證交所盤後分點資料、美國 SEC 13F 報告</li>
+</ul>
+
+</main>
+</body>
+</html>
