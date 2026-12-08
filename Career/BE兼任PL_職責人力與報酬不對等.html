@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="以 BE 職務與人力配置同時承擔 BE＋PL 兩條工作線，開發量未減、職務未調整、也沒有額外加給：拆解三個層次的不對等、四種隱性成本、隱性職務升級，以及這段經歷可轉化的職涯能力。">
+<title>BE 兼任 PL：職責、人力配置與報酬不對等整理</title>
+<style>
+  :root{
+    --ink:#1f2933; --muted:#5f6b7a; --line:#e3e7ec; --bg:#f6f7f9; --card:#fff;
+    --be:#2563eb; --be-bg:#eff4ff; --pl:#d97706; --pl-bg:#fff7eb;
+    --warn:#b42318; --warn-bg:#fef3f2; --ok:#067647; --ok-bg:#ecfdf3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;line-height:1.75;font-size:15.5px}
+  .wrap{max-width:960px;margin:0 auto;padding:40px 24px 64px}
+  header{border-bottom:3px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+  header h1{margin:0 0 6px;font-size:26px}
+  header p{margin:0;color:var(--muted)}
+  nav.toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin-bottom:28px}
+  nav.toc ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:32px}
+  nav.toc a{color:var(--ink);text-decoration:none}
+  nav.toc a:hover{text-decoration:underline}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin-bottom:22px}
+  h2{margin:0 0 14px;font-size:20px;display:flex;align-items:center;gap:10px}
+  h2 .no{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;
+    font-size:14px;align-items:center;justify-content:center;flex:none}
+  h3{font-size:16px;margin:18px 0 8px}
+  .core{background:var(--warn-bg);border-left:5px solid var(--warn);padding:16px 20px;border-radius:8px;font-size:17px;font-weight:600}
+  .core small{display:block;font-weight:400;font-size:14.5px;color:var(--muted);margin-top:6px}
+  .lanes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .lane{border-radius:10px;padding:14px 18px}
+  .lane.be{background:var(--be-bg);border:1px solid #c7d7fe}
+  .lane.pl{background:var(--pl-bg);border:1px solid #fcd9a8}
+  .lane h3{margin:0 0 4px}
+  .lane.be h3{color:var(--be)} .lane.pl h3{color:var(--pl)}
+  .lane .tag{font-size:12.5px;color:var(--muted)}
+  .lane ul{margin:8px 0 0;padding-left:20px}
+  .result{margin-top:14px;text-align:center;padding:12px;border:1px dashed var(--warn);border-radius:8px;color:var(--warn);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6;font-weight:600}
+  td.no{color:var(--warn);font-weight:700}
+  .layers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .layer{border:1px solid var(--line);border-top:4px solid var(--warn);border-radius:8px;padding:12px 14px}
+  .layer .lv{font-size:12.5px;color:var(--muted)}
+  .layer b{display:block;font-size:16px;margin:2px 0 6px}
+  .layer p{margin:0;font-size:14.5px}
+  .hl{background:#fff4c2;padding:0 3px;border-radius:3px}
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .vs > div{border-radius:10px;padding:14px 18px}
+  .vs .should{background:var(--ok-bg);border:1px solid #abefc6}
+  .vs .actual{background:var(--warn-bg);border:1px solid #fecdca}
+  .vs h3{margin:0 0 6px}
+  .vs ol,.vs ul{margin:0;padding-left:20px}
+  .quote{border-left:4px solid var(--muted);padding:6px 16px;color:#344054;margin:14px 0;font-style:italic;background:#f9fafb}
+  .flow{list-style:none;padding:0;margin:0}
+  .flow li{display:grid;grid-template-columns:120px 1fr 80px;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+  .flow li:last-child{border-bottom:0}
+  .flow .k{font-weight:600}
+  .flow .st{text-align:center;font-size:13px;font-weight:700;color:var(--warn);background:var(--warn-bg);border-radius:20px;padding:2px 0}
+  .skills{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .skills ul{margin:6px 0 0;padding-left:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{background:#f1f3f6;border:1px solid var(--line);border-radius:20px;padding:3px 12px;font-size:14px}
+  .q{border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+  .q .qt{font-weight:600;margin-bottom:8px}
+  .q ul{margin:0;padding-left:0;list-style:none}
+  .q li{padding:4px 0 4px 30px;position:relative}
+  .q li::before{content:"□";position:absolute;left:6px;color:var(--muted)}
+  .q li b{color:var(--muted);margin-right:6px}
+  .note{font-size:14px;color:var(--muted);background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+  @media (max-width:720px){
+    .lanes,.layers,.vs,.skills{grid-template-columns:1fr}
+    nav.toc ol{columns:1}
+    .flow li{grid-template-columns:1fr}
+  }
+  @media print{
+    *{print-color-adjust:exact !important;-webkit-print-color-adjust:exact !important}
+    body{background:#fff}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>BE 兼任 PL：職責、人力配置與報酬不對等整理</h1>
+  <p>以 Backend Engineer 職務與人力配置，實際承擔 BE＋PL 雙工作線的情況分析</p>
+</header>
+
+<nav class="toc">
+  <b>目錄</b>
+  <ol>
+    <li><a href="#s1">問題定義</a></li>
+    <li><a href="#s2">實際承擔的兩條工作線</a></li>
+    <li><a href="#s3">實際工作與公司給予的條件</a></li>
+    <li><a href="#s4">三個層次的不對等</a></li>
+    <li><a href="#s5">四種隱性成本</a></li>
+    <li><a href="#s6">更深層的管理問題</a></li>
+    <li><a href="#s7">隱性職務升級</a></li>
+    <li><a href="#s8">職涯觀察：兩條能力線</a></li>
+    <li><a href="#s9">待釐清的問題</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="no">1</span>問題定義</h2>
+  <div class="core">
+    公司以 BE 的人力配置，要求同時承擔 BE 與 PL 的工作，卻沒有相應地調整開發工作量，也沒有額外加給。
+    <small>這不是單純的職能擴張，而是人力配置、職務設計與薪酬公平性三方面都有問題。</small>
+  </div>
+  <p style="margin:14px 0 0">一句話總結：<span class="hl">職責擴張、工作量增加、責任增加，但職務沒有調整，也沒有額外加給。</span></p>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="no">2</span>實際承擔的兩條工作線</h2>
+  <div class="lanes">
+    <div class="lane be">
+      <h3>BE 工作線</h3>
+      <div class="tag">正式職務</div>
+      <ul>
+        <li>後端需求開發</li>
+        <li>API 與業務邏輯實作</li>
+        <li>技術問題排查</li>
+        <li>程式品質與交付</li>
+      </ul>
+    </div>
+    <div class="lane pl">
+      <h3>PL 工作線</h3>
+      <div class="tag">額外承擔</div>
+      <ul>
+        <li>需求會議、會議紀錄</li>
+        <li>規格確認</li>
+        <li>開發進度追蹤</li>
+        <li>FE / QA 資訊同步</li>
+        <li>跨部門協調</li>
+        <li>廠商技術窗口</li>
+        <li>ISO 文件管理</li>
+      </ul>
+    </div>
+  </div>
+  <div class="result">結果：雙重工作負荷 ── 但正式職務、人力配置與工作評估仍然只算 BE</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="no">3</span>實際工作與公司給予的條件</h2>
+  <table>
+    <thead><tr><th style="width:32%">項目</th><th>實際狀況</th></tr></thead>
+    <tbody>
+      <tr><td>正式職稱</td><td>BE</td></tr>
+      <tr><td>正式職能</td><td>Backend Engineer</td></tr>
+      <tr><td>額外承擔</td><td>PL 工作</td></tr>
+      <tr><td>需求管理</td><td>負責</td></tr>
+      <tr><td>專案協調</td><td>負責</td></tr>
+      <tr><td>開發管理</td><td>追蹤進度、同步資訊</td></tr>
+      <tr><td>技術責任</td><td>BE 開發及技術排查</td></tr>
+      <tr><td>文件責任</td><td>ISO、變更單、需求規格書、會議紀錄</td></tr>
+      <tr><td>BE 開發量</td><td class="no">沒有減少</td></tr>
+      <tr><td>職務調整</td><td class="no">沒有</td></tr>
+      <tr><td>額外加給</td><td class="no">沒有</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="no">4</span>三個層次的不對等</h2>
+  <div class="layers">
+    <div class="layer">
+      <div class="lv">第一層</div>
+      <b>工作職責不對等</b>
+      <p>以 BE 聘用，實際卻承擔部分 PL、BA、SA 及文件管理職能。</p>
+    </div>
+    <div class="layer">
+      <div class="lv">第二層</div>
+      <b>人力配置不對等</b>
+      <p>同時負責 BE 與 PL 工作，原本的 BE 開發任務卻沒有減少。</p>
+    </div>
+    <div class="layer">
+      <div class="lv">第三層</div>
+      <b>職責與報酬不對等</b>
+      <p>額外承擔管理、協調及技術整合責任，卻沒有相應的職務認定或額外薪酬。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="no">5</span>四種隱性成本</h2>
+  <table>
+    <thead><tr><th style="width:32%">問題</th><th>實際影響</th></tr></thead>
+    <tbody>
+      <tr><td>Context Switching</td><td>不斷在管理、溝通、技術開發之間切換</td></tr>
+      <tr><td>開發時間被壓縮</td><td>BE 工作只能利用零碎時間完成</td></tr>
+      <tr><td>責任集中</td><td>專案資訊與技術問題都依賴同一個人</td></tr>
+      <tr><td>績效衡量失真</td><td>PL 的貢獻可能沒有反映在 BE 績效中</td></tr>
+    </tbody>
+  </table>
+  <h3>關於「責任集中」</h3>
+  <p style="margin:0">不只是開發者，而是成為整個需求開發流程的<span class="hl">資訊中樞</span>：</p>
+  <ul>
+    <li>沒參加會議 → 可能沒有人知道需求背景</li>
+    <li>沒同步 FE → 可能出現前後端認知落差</li>
+    <li>沒協助 QA → 測試可能無法正確進行</li>
+  </ul>
+  <p style="margin:0">這代表組織流程可能已經對個人產生依賴。</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="no">6</span>更深層的管理問題</h2>
+  <div class="vs">
+    <div class="should">
+      <h3>若要求 BE 兼任 PL，至少應有的調整</h3>
+      <ol>
+        <li>減少 BE 開發量</li>
+        <li>明確定義 PL 的責任範圍</li>
+        <li>調整績效考核標準</li>
+        <li>給予相應的決策權</li>
+        <li>對額外職責給予職級或薪酬認定</li>
+      </ol>
+    </div>
+    <div class="actual">
+      <h3>實際情況</h3>
+      <ul>
+        <li>以上皆無</li>
+        <li>只是把工作交過來</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote">責任增加、工作增加，但職務定位與資源沒有改變。</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="no">7</span>隱性職務升級（Unrecognized Role Expansion）</h2>
+  <p style="margin-top:0">實際上已在執行 PL 的工作，也具備部分 PL 能力，但公司並沒有正式完成以下轉換：</p>
+  <ul class="flow">
+    <li><span class="k">職務轉換</span><span>BE → PL / Technical Lead</span><span class="st">未完成</span></li>
+    <li><span class="k">權責調整</span><span>明確賦予專案管理權責</span><span class="st">未完成</span></li>
+    <li><span class="k">工作量調整</span><span>減少 BE 開發負擔</span><span class="st">未完成</span></li>
+    <li><span class="k">薪酬調整</span><span>反映額外職責</span><span class="st">未完成</span></li>
+    <li><span class="k">職涯認定</span><span>將這些經驗納入職級與績效</span><span class="st">未完成</span></li>
+  </ul>
+  <p class="note" style="margin-top:14px">註：這不代表公司一定違法，也不代表所有跨職能工作都必須另外加薪；但從組織管理與薪酬公平性的角度，確實有值得檢討的地方。</p>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="no">8</span>職涯觀察：兩條能力線</h2>
+  <div class="skills">
+    <div class="lane be">
+      <h3>技術線</h3>
+      <ul>
+        <li>BE 開發</li>
+        <li>API 設計</li>
+        <li>業務邏輯</li>
+        <li>技術排查</li>
+        <li>系統理解</li>
+        <li>技術實作</li>
+      </ul>
+    </div>
+    <div class="lane pl">
+      <h3>管理整合線</h3>
+      <ul>
+        <li>PL 協調</li>
+        <li>需求分析</li>
+        <li>規格管理</li>
+        <li>跨部門溝通</li>
+        <li>專案追蹤</li>
+        <li>廠商技術窗口</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin:14px 0 0">這些經驗未來可轉化為以下職涯方向的資產：</p>
+  <div class="chips">
+    <span class="chip">Technical Lead</span>
+    <span class="chip">Engineering Lead</span>
+    <span class="chip">Technical Project Manager</span>
+  </div>
+  <div class="quote">可以把這些經驗視為自己的能力累積，但不代表公司可以無條件、無限期地免費取得這些額外職能。</div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="no">9</span>待釐清的問題</h2>
+  <p style="margin-top:0">目的：判斷這是「組織制度設計不良」，還是「主管已習慣將額外責任轉嫁給個人」；以及公司是否存在將管理職能隱性下放給工程師、卻未同步建立職位、權責與人力配置制度的管理模式。</p>
+
+  <div class="q">
+    <div class="qt">Q1. PL 工作是怎麼落到你身上的？</div>
+    <ul>
+      <li><b>A</b>原本沒有 PL，所以主管直接叫我負責</li>
+      <li><b>B</b>原本有 PL，但後來工作逐漸轉移給我</li>
+      <li><b>C</b>因為我最熟悉系統與技術，所以自然變成負責人</li>
+      <li><b>D</b>我主動承接，後來逐漸變成固定職責</li>
+    </ul>
+  </div>
+
+  <div class="q">
+    <div class="qt">Q2. 這種情況是單一專案，還是常態？</div>
+    <ul>
+      <li><b>A</b>幾乎每個開發需求都是如此</li>
+      <li><b>B</b>只有大型或重要專案如此</li>
+      <li><b>C</b>只有特定系統或特定團隊如此</li>
+      <li><b>D</b>隨著時間推移，逐漸變成常態</li>
+    </ul>
+  </div>
+
+  <div class="q">
+    <div class="qt">Q3. 公司或主管是否把你承擔 PL 視為理所當然？</div>
+    <ul>
+      <li><b>A</b>主管認為這本來就是 BE 應該做的</li>
+      <li><b>B</b>覺得你比較熟悉，所以交給你很正常</li>
+      <li><b>C</b>認為這是給你學習、培養管理能力的機會</li>
+      <li><b>D</b>明知道工作量很大，但沒有提供任何調整</li>
+    </ul>
+  </div>
+</section>
+
+<footer>整理日期：2026-12-08</footer>
+</div>
+</body>
+</html>
