@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Cursor 官方 plugin repo 裡的 pstack：React core team 成員 poteto 整理的 agent 工程工作流套件。整理 /poteto-mode 與 22 個 playbook、36 個功能 skill、24 條工程原則、兩個 subagent，附原始檔連結。">
+<title>pstack 介紹（cursor/plugins）</title>
+<style>
+  :root{
+    --bg:#f7f7f5; --card:#fff; --ink:#1f2328; --muted:#5b6470; --line:#e3e3df;
+    --accent:#2f5bea; --accent-soft:#eef2ff; --warn:#b54708; --warn-soft:#fff4e5;
+    --ok:#1a7f37; --ok-soft:#eaf7ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.7 "Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 24px 64px}
+  header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:28px}
+  h1{font-size:28px;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .tag{font-size:12.5px;background:var(--accent-soft);color:var(--accent);padding:2px 10px;border-radius:999px}
+  nav{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin-bottom:28px}
+  nav b{display:block;margin-bottom:6px}
+  nav ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+  nav a{color:var(--accent);text-decoration:none}
+  section{margin-bottom:36px}
+  h2{font-size:21px;border-left:4px solid var(--accent);padding-left:10px;margin:0 0 14px}
+  h3{font-size:16.5px;margin:22px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .grid .card h4{margin:0 0 4px;font-size:15px}
+  .grid .card p{margin:0;color:var(--muted);font-size:14px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f0f1ee;font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  code{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;background:#f0f1ee;padding:1px 6px;border-radius:4px}
+  td:first-child code{white-space:nowrap}
+  pre{background:#1f2328;color:#e6edf3;padding:12px 16px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.55}
+  pre code{background:none;padding:0;color:inherit}
+  .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#f0f1ee;color:var(--muted);white-space:nowrap}
+  .pill.core{background:#eef2ff;color:#2f5bea}
+  .pill.arch{background:#f3eefe;color:#6e40c9}
+  .pill.ver{background:var(--ok-soft);color:var(--ok)}
+  .pill.del{background:var(--warn-soft);color:var(--warn)}
+  .pill.meta{background:#fdeef3;color:#bf3989}
+  .callout{border-radius:10px;padding:14px 18px;margin:12px 0}
+  .callout.warn{background:var(--warn-soft);border:1px solid #f5d3a8}
+  .callout.ok{background:var(--ok-soft);border:1px solid #b7e2c3}
+  .callout.info{background:var(--accent-soft);border:1px solid #cdd8fb}
+  .callout b{display:block;margin-bottom:4px}
+  details{margin-top:10px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+  .flow .step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+  .flow .arrow{color:var(--muted)}
+  section a,header a{color:var(--accent);text-decoration:none}
+  section a:hover,header a:hover{text-decoration:underline}
+  td a,h4 a,.refs a,header a,.card a{color:var(--accent);text-decoration:none}
+  td a:hover,h4 a:hover,.refs a:hover,.card a:hover{text-decoration:underline}
+  .refs ul{margin:6px 0 14px;padding-left:20px}
+  .refs li{margin:2px 0}
+  .refs .u{color:var(--muted);font-size:12.5px;font-family:Consolas,monospace;word-break:break-all}
+  footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;margin-top:40px}
+  @media print{*{print-color-adjust:exact !important;-webkit-print-color-adjust:exact !important} nav ol{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>pstack：Cursor 官方 plugin 裡的 agent 工程工作流套件</h1>
+  <p class="sub">來源：<a href="https://github.com/cursor/plugins/tree/main/pstack" target="_blank" rel="noopener"><code>github.com/cursor/plugins/tree/main/pstack</code></a>（main 分支，2026-12-09 讀取）</p>
+  <div class="meta">
+    <span class="tag">版本 0.15.51</span>
+    <span class="tag">作者 Lauren Tan（poteto）</span>
+    <span class="tag">MIT</span>
+    <span class="tag">Cursor／Claude Code 皆可裝</span>
+    <span class="tag">純 Markdown，無可執行程式</span>
+  </div>
+</header>
+
+<nav>
+  <b>目錄</b>
+  <ol>
+    <li><a href="#what">一句話說明</a></li>
+    <li><a href="#struct">目錄結構</a></li>
+    <li><a href="#mode">核心入口 /poteto-mode</a></li>
+    <li><a href="#playbooks">22 個 playbook</a></li>
+    <li><a href="#skills">全部功能 skill</a></li>
+    <li><a href="#principles">24 條工程原則</a></li>
+    <li><a href="#agents">兩個 subagent</a></li>
+    <li><a href="#benny">benny 自動化</a></li>
+    <li><a href="#install">安裝與設定</a></li>
+    <li><a href="#compare">跟我目前設定的對照</a></li>
+    <li><a href="#refs">參考連結</a></li>
+  </ol>
+</nav>
+
+<section id="what">
+  <h2>1. 一句話說明</h2>
+  <div class="card">
+    <p style="margin-top:0">pstack 是 React core team 成員 poteto（Lauren Tan，參與 React Compiler，待過 Meta、Netflix、Cursor）把自己每天在 Cursor 寫 code 用的 skill 整理成的 plugin。</p>
+    <p>作者的主張：<b>AI 寫出太多爛程式碼（slop），目標不是寫最多行，而是寫更少、品質更高的 code。</b>想要快，就先做深。只要每個 agent 的產出都能驗證、能信任，就可以放心同時開很多 agent 平行做事（作者稱為 fearless parallelism）。</p>
+    <p style="margin-bottom:0">它也刻意<b>多 model 混用</b>：寫 code 交給一個 model，審查時找不同家的 model 組成小組互相挑錯。</p>
+  </div>
+</section>
+
+<section id="struct">
+  <h2>2. 目錄結構</h2>
+  <pre><code>pstack/
+├── .cursor-plugin/plugin.json   Cursor 用的 plugin manifest
+├── plugin.json                  通用 manifest（agent-plugins.org schema）
+├── README.md
+├── agents/
+│   ├── poteto-agent.md          子 agent：被派出去做事的 delegate
+│   └── comment-sicko.md         子 agent：只找該刪的註解
+├── skills/                      約 64 個 skill 資料夾
+│   ├── poteto-mode/             核心入口，含 playbooks/ 22 份
+│   ├── how/ why/ arena/ swarm/ interrogate/ …   功能 skill
+│   └── principle-*/             24 個，一個資料夾一條原則
+├── automations/benny/           預設不啟用的 Slack 問題分流＋自動修 bug
+└── docs/
+    ├── guide/01~10              教學（安裝 → 設計 → 驗證 → 隔夜自動跑）
+    └── harness/claude-code.md   Claude Code 名稱對照</code></pre>
+  <p style="color:var(--muted);font-size:14px">Claude Code 實際安裝的是 repo 根目錄 <code>harness/pstack/</code> 下由腳本產生的副本，CI 會檢查兩邊是否同步。</p>
+</section>
+
+<section id="mode">
+  <h2>3. 核心入口 <code>/poteto-mode</code></h2>
+  <p>作者說平常幾乎只打 <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md" target="_blank" rel="noopener"><code>/poteto-mode</code></a>，其他 skill 由它在需要時自動呼叫。運作流程：</p>
+  <div class="flow">
+    <span class="step">讀你的需求</span><span class="arrow">→</span>
+    <span class="step">挑一個 playbook</span><span class="arrow">→</span>
+    <span class="step">把 playbook 步驟原文抄進 todo list</span><span class="arrow">→</span>
+    <span class="step">各步驟依需要呼叫其他 skill</span><span class="arrow">→</span>
+    <span class="step">回覆先 unslop（去 AI 腔）</span>
+  </div>
+  <p>開工時也會先讀 24 條原則的索引。範例用法：</p>
+  <pre><code>/poteto-mode this pr has a subtle bug where the scroll drifts every 750ms even when idle. repro first, then fix and verify.
+/poteto-mode i'm going to bed. land the stack even if ci flakes. i want everything merged by morning.
+/poteto-mode build two prototypes of the markdown renderer so we can compare. spawn an agent for each.</code></pre>
+  <div class="callout info">
+    <b>作者對「寫計畫」的立場</b>
+    pstack 沒有專門的 planning skill。作者說「i don't believe in planning. the best spec is code.」需要計畫時可以用 Cursor 的 plan mode，或 poteto-mode 的 <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md" target="_blank" rel="noopener">multi-phase plan playbook</a>，但不是預設流程。
+  </div>
+</section>
+
+<section id="playbooks">
+  <h2>4. 22 個 playbook</h2>
+  <table>
+    <tr><th>分類</th><th>playbook</th><th>用途</th></tr>
+    <tr><td rowspan="5">查問題</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/investigation.md" target="_blank" rel="noopener">investigation</a></td><td>唯讀問題：X 怎麼運作、Y 為什麼這樣設計、確定嗎</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/bug-fix.md" target="_blank" rel="noopener">bug fix</a></td><td>重現缺陷、找根因，用實際執行的證據修正</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/perf-issue.md" target="_blank" rel="noopener">perf</a></td><td>追一個量測到的慢點，對照基準改善</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/runtime-forensics.md" target="_blank" rel="noopener">runtime forensics</a></td><td>從 instrumentation 診斷線上症狀（記憶體洩漏、閒置時 CPU 空轉、畫面異常）</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/trace-forensics.md" target="_blank" rel="noopener">trace forensics</a></td><td>診斷已擷取的 profiling 檔（cpuprofile、trace、spindump、heap snapshot）</td></tr>
+    <tr><td rowspan="4">開發</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/feature.md" target="_blank" rel="noopener">feature</a></td><td>新增或變更行為，從一個明確的資料結構出發</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/refactoring.md" target="_blank" rel="noopener">refactoring</a></td><td>不改行為的結構調整</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/prototype.md" target="_blank" rel="noopener">prototype</a></td><td>可丟棄的草稿，低成本做設計決策，或實際觀察來決定兩條路選哪條</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/visual-parity.md" target="_blank" rel="noopener">visual parity</a></td><td>兩個實作的 UI 做到逐像素一致</td></tr>
+    <tr><td>持續改善</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/hillclimb.md" target="_blank" rel="noopener">hillclimb</a></td><td>針對單一指標持續做假設與前後量測，每個被採納的改善一個 commit</td></tr>
+    <tr><td rowspan="3">交付</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/babysit.md" target="_blank" rel="noopener">babysit</a></td><td>把 PR 或一整疊 PR 顧到可 merge：衝突、審查意見、CI</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/shipping.md" target="_blank" rel="noopener">shipping</a></td><td>獨立驗證全綠的 stack，再由下往上 merge</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/opening-a-pr.md" target="_blank" rel="noopener">opening a pr</a></td><td>用小而有序的 commit 開 PR，標題用 conventional commits，內文是簡報式說明。<b>其他 playbook 結尾都會呼叫它</b></td></tr>
+    <tr><td rowspan="3">長時間自動跑</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/autonomous-run.md" target="_blank" rel="noopener">autonomous run</a></td><td>不中斷地把長任務做完</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/autopilot-full.md" target="_blank" rel="noopener">autopilot-full</a></td><td>多個獨立 PR 各有一個負責 agent，一路推到 merge；每個 head 由一群 agent 驗證，之後每次修改都重新檢查</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/autopilot-stack.md" target="_blank" rel="noopener">autopilot-stack</a></td><td>同上但不 merge，只建好、驗證好，交給人審核與合併</td></tr>
+    <tr><td rowspan="4">接手與暫停</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/session-pickup.md" target="_blank" rel="noopener">session pickup</a></td><td>接手前一個 agent 做到一半的工作</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/pause-safely.md" target="_blank" rel="noopener">pause safely</a></td><td>乾淨地暫停進行中的工作，之後可以繼續</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md" target="_blank" rel="noopener">multi-phase plan</a></td><td>跨多個階段或多個 stacked PR 的工作</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/worktree-cleanup.md" target="_blank" rel="noopener">worktree cleanup</a></td><td>清掉已 merge 或廢棄的 worktree、過期的 iOS 模擬器，有安全檢查</td></tr>
+    <tr><td rowspan="2">寫 skill</td><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/authoring-a-skill.md" target="_blank" rel="noopener">authoring a skill</a></td><td>撰寫或修改 SKILL.md</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/eval.md" target="_blank" rel="noopener">eval</a></td><td>用盲測評估 skill 或 prompt 的改動對 agent 行為的影響</td></tr>
+  </table>
+</section>
+
+<section id="skills">
+  <h2>5. 全部功能 skill</h2>
+  <p>有些 skill 只有你親自輸入才會執行（表中標 <span class="pill">手動</span>），其餘 poteto-mode 會依步驟自動呼叫。</p>
+
+  <h3>值得先看的幾個</h3>
+  <div class="grid">
+    <div class="card"><h4><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/interrogate/SKILL.md" target="_blank" rel="noopener">/interrogate</a></h4><p>讓不同 model 試著打破一個 diff，只保留實際跑過、證實有問題的發現。</p></div>
+    <div class="card"><h4><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/blast-radius/SKILL.md" target="_blank" rel="noopener">/blast-radius</a></h4><p>小改動會影響到哪裡；「為什麼安全」要實際跑程式證明，不能只用說的。</p></div>
+    <div class="card"><h4><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/why/SKILL.md" target="_blank" rel="noopener">/why</a></h4><p>從 commit 與 PR 討論找「當初為什麼這樣寫」，引用作者原話並標出推論。</p></div>
+    <div class="card"><h4><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md" target="_blank" rel="noopener">/correct</a></h4><p>從對話紀錄找出你一再糾正的同類錯誤，盡量用架構、型別、lint、CI、測試擋下，文件最後才考慮。</p></div>
+    <div class="card"><h4><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/arena/SKILL.md" target="_blank" rel="noopener">/arena</a> · <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/swarm/SKILL.md" target="_blank" rel="noopener">/swarm</a></h4><p>arena：同一任務跑 N 次取各版優點。swarm：工作切 N 份平行做，彙整成一份報告。</p></div>
+    <div class="card"><h4><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/automate-me/SKILL.md" target="_blank" rel="noopener">/automate-me</a></h4><p>分析你過去的工作紀錄，產生你自己的 <code>&lt;名字&gt;-mode</code>。</p></div>
+  </div>
+
+  <details>
+    <summary>展開完整 skill 清單（36 個）</summary>
+    <table style="margin-top:10px">
+      <tr><th>skill</th><th>什麼時候用</th></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md" target="_blank" rel="noopener"><code>/poteto-mode</code></a></td><td>任何不簡單的任務的預設入口</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-help/SKILL.md" target="_blank" rel="noopener"><code>/poteto-help</code></a> <span class="pill">手動</span></td><td>剛接觸 pstack，或不確定該用哪個 skill、playbook、原則；問清楚你要做什麼後，給你一段可以直接輸入的 prompt</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/setup-pstack/SKILL.md" target="_blank" rel="noopener"><code>/setup-pstack</code></a></td><td>設定每個角色用哪個 model，偵測可用 model 後寫成設定規則</td></tr>
+      <tr><td colspan="2" style="background:#fafaf8;font-weight:600">釐清需求與 prompt</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/in-your-own-words/SKILL.md" target="_blank" rel="noopener"><code>/in-your-own-words</code></a> <span class="pill">手動</span></td><td>開工前先讓 agent 用自己的話複述你的目標與問題</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md" target="_blank" rel="noopener"><code>/sharpen</code></a> <span class="pill">手動</span></td><td>把 prompt 改得更深而不是更長：頂尖專家會多做什麼、從什麼素材開始、用什麼方法與工具、怎麼從外部檢查結果。只改寫 prompt，不執行任務</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/reframe/SKILL.md" target="_blank" rel="noopener"><code>/reframe</code></a> <span class="pill">手動</span></td><td>你說不清楚自己要做的是什麼。列出可能的 2～3 種問題、給 8～12 個專業術語（附查證過連結的實際專案）、借鄰近領域的說法，再用新詞改寫你的描述</td></tr>
+      <tr><td colspan="2" style="background:#fafaf8;font-weight:600">理解程式碼與脈絡</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/how/SKILL.md" target="_blank" rel="noopener"><code>/how</code></a></td><td>說明某個子系統怎麼運作</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/why/SKILL.md" target="_blank" rel="noopener"><code>/why</code></a></td><td>為什麼這樣設計。從 commit 與 PR 討論的紀錄回答，不從 code 猜；引用作者原話，標明推論與紀錄答不了的部分</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md" target="_blank" rel="noopener"><code>/teach</code></a></td><td>想真正理解，不只要摘要。合併 how 與 why，用一張張圖逐步解釋</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/recall/SKILL.md" target="_blank" rel="noopener"><code>/recall</code></a></td><td>開始或繼續工作時，從你的對話紀錄與共享紀錄重建某主題的最新狀況</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/ketchup/SKILL.md" target="_blank" rel="noopener"><code>/ketchup</code></a></td><td>你上次發言後這個對話有什麼進展，白話加小圖，列出每個等你決定的事項</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/ketchup-video/SKILL.md" target="_blank" rel="noopener"><code>/ketchup-video</code></a></td><td>同上，做成有字幕的短投影片影片</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/bro/SKILL.md" target="_blank" rel="noopener"><code>/bro</code></a></td><td>把上一則訊息改成白話、不用術語</td></tr>
+      <tr><td colspan="2" style="background:#fafaf8;font-weight:600">設計與實作</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/architect/SKILL.md" target="_blank" rel="noopener"><code>/architect</code></a></td><td>要寫跨函式邊界的 code 前，先定好呼叫端用法、型別、模組形狀</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/arena/SKILL.md" target="_blank" rel="noopener"><code>/arena</code></a></td><td>同一件事平行跑 N 次，挑各版本最好的部分</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/swarm/SKILL.md" target="_blank" rel="noopener"><code>/swarm</code></a></td><td>N 個 worker 各做不同區塊，最後彙整一份報告</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/tdd/SKILL.md" target="_blank" rel="noopener"><code>/tdd</code></a></td><td>修 bug 且有便宜的本機測試路徑時：先寫會失敗的測試再修</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/typescript-best-practices/SKILL.md" target="_blank" rel="noopener"><code>/typescript-best-practices</code></a></td><td>讀寫 TypeScript 時，把型別紀律原則落實到語法</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/figure-it-out/SKILL.md" target="_blank" rel="noopener"><code>/figure-it-out</code></a></td><td>沒有現成 playbook 適用時，為這個任務設計一份嚴謹、可稽核的 playbook</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/make-bot-ui/SKILL.md" target="_blank" rel="noopener"><code>/make-bot-ui</code></a></td><td>做一個按鈕能透過 webhook 喚醒 Grok Bot 的頁面或 dashboard</td></tr>
+      <tr><td colspan="2" style="background:#fafaf8;font-weight:600">驗證與審查</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/interrogate/SKILL.md" target="_blank" rel="noopener"><code>/interrogate</code></a></td><td>讓不同 model 試著打破 diff，只留實際證實的發現</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/blast-radius/SKILL.md" target="_blank" rel="noopener"><code>/blast-radius</code></a></td><td>小改動可能弄壞什麼；「安全的理由」要用執行結果證明</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/benchmark-checklist/SKILL.md" target="_blank" rel="noopener"><code>/benchmark-checklist</code></a></td><td>跑完 benchmark 或量到加速／退化後，回報前先檢查：瓶頸在哪、調校、錯誤、重複次數、對端到端是否真的有意義</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/create-verification-skill/SKILL.md" target="_blank" rel="noopener"><code>/create-verification-skill</code></a></td><td>專案沒有用腳本證明 app 行為的方法時，產生專案專屬的 verify skill 與功能地圖</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/maintain-verification-skill/SKILL.md" target="_blank" rel="noopener"><code>/maintain-verification-skill</code></a></td><td>verify skill 的功能地圖跟 app 不一致了，修正後最多開一個 PR</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/create-formal-verification-skill/SKILL.md" target="_blank" rel="noopener"><code>/create-formal-verification-skill</code></a></td><td>測試碰不到的情況（race、重試、狀態機、parser、unsafe code），選適合的形式化工具驗證一個性質，並產生每次改動都能重跑的 skill</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/maintain-formal-verification-skill/SKILL.md" target="_blank" rel="noopener"><code>/maintain-formal-verification-skill</code></a></td><td>受形式化驗證涵蓋的 code 改了，更新模型並重跑，判斷失敗是驗證過期還是 code 有 bug</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/statechart/SKILL.md" target="_blank" rel="noopener"><code>/statechart</code></a></td><td>檢查 TLA+ 模型或 Lean 4 證明，畫成 mermaid 圖，標出違規或未證明的地方</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/show-me-your-work/SKILL.md" target="_blank" rel="noopener"><code>/show-me-your-work</code></a></td><td>把決策過程記成可 commit 的 TSV，方便事後審查</td></tr>
+      <tr><td colspan="2" style="background:#fafaf8;font-weight:600">清理與寫作</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/no-comments/SKILL.md" target="_blank" rel="noopener"><code>/no-comments</code></a></td><td>審查前清掉註解，呼叫 Comment Sicko，套用採納的發現</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md" target="_blank" rel="noopener"><code>/unslop</code></a></td><td>清掉文字裡的 AI 腔</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/technical-writing/SKILL.md" target="_blank" rel="noopener"><code>/technical-writing</code></a></td><td>分層的文件標準（Diátaxis、Google 開發者文件風格、STE、Global English），用於文件、RFC、README、PR 說明、commit 訊息</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md" target="_blank" rel="noopener"><code>/no-prose</code></a></td><td>精簡給 agent 看的 markdown：能寫成程式、型別、lint、測試的就改掉，刪掉沒用的文字，留下的再用盲測確認有效</td></tr>
+      <tr><td colspan="2" style="background:#fafaf8;font-weight:600">累積經驗</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/reflect/SKILL.md" target="_blank" rel="noopener"><code>/reflect</code></a></td><td>長任務完成後，把做法寫回 skill</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md" target="_blank" rel="noopener"><code>/correct</code></a></td><td>從歷史找出重複犯的錯誤類型，用最高層級的機制擋下，並維護「規則 ↔ 強制機制」對照表</td></tr>
+      <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/automate-me/SKILL.md" target="_blank" rel="noopener"><code>/automate-me</code></a></td><td>從你的實際工作紀錄產生你自己的 mode skill</td></tr>
+    </table>
+  </details>
+
+  <div class="callout warn">
+    <b>poteto-mode 有引用、但 pstack 沒附的東西</b>
+    <code>/deslop</code>、<code>control-cli</code>（操作 CLI、TUI）、<code>control-ui</code>（操作瀏覽器、Electron）在另一個 plugin <a href="https://github.com/cursor/plugins/tree/main/cursor-team-kit" target="_blank" rel="noopener"><code>cursor-team-kit</code></a>；<code>/create-skill</code>、<code>/autopilot</code> 是 Cursor 內建。
+  </div>
+</section>
+
+<section id="principles">
+  <h2>6. 24 條工程原則</h2>
+  <p>每條原則是一個獨立的 <code>principle-*</code> skill，方便其他 skill 用名稱引用；poteto-mode 內含索引，開工時會讀。</p>
+  <table>
+    <tr><th>原則</th><th>分組</th><th>規則</th></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-laziness-protocol/SKILL.md" target="_blank" rel="noopener">laziness-protocol</a></td><td><span class="pill core">core</span></td><td>偏向刪除，用最小的改動解決問題</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-foundational-thinking/SKILL.md" target="_blank" rel="noopener">foundational-thinking</a></td><td><span class="pill core">core</span></td><td>寫邏輯前先決定核心型別與資料結構；資料結構對了，後面的 code 自然清楚</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-redesign-from-first-principles/SKILL.md" target="_blank" rel="noopener">redesign-from-first-principles</a></td><td><span class="pill core">core</span></td><td>假設新需求從第一天就存在，重新設計，而不是硬接上去</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-attack-the-premise/SKILL.md" target="_blank" rel="noopener">attack-the-premise</a></td><td><span class="pill core">core</span></td><td>建立在同一前提的兩個以上修法都失敗時，寫下那個前提並直接驗證，再寫下一個修法</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-subtract-before-you-add/SKILL.md" target="_blank" rel="noopener">subtract-before-you-add</a></td><td><span class="pill core">core</span></td><td>先移除累贅、重複的驗證、殘留的引用，再在比較簡單的基礎上加東西</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-minimize-reader-load/SKILL.md" target="_blank" rel="noopener">minimize-reader-load</a></td><td><span class="pill core">core</span></td><td>計算從問題到答案要經過幾層、讀者要記住多少隱藏狀態；拿掉只有一個呼叫者的 wrapper，縮小可變狀態的範圍</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-outcome-oriented-execution/SKILL.md" target="_blank" rel="noopener">outcome-oriented-execution</a></td><td><span class="pill core">core</span></td><td>分階段改寫或搬移時直接朝目標架構收斂，不為了中間狀態平順寫一次性的相容程式</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-experience-first/SKILL.md" target="_blank" rel="noopener">experience-first</a></td><td><span class="pill core">core</span></td><td>使用者體驗優先於實作方便；寧可少做幾個精緻的功能</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-exhaust-the-design-space/SKILL.md" target="_blank" rel="noopener">exhaust-the-design-space</a></td><td><span class="pill core">core</span></td><td>決定前先做 2～3 個互相競爭的原型並排比較</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-build-the-lever/SKILL.md" target="_blank" rel="noopener">build-the-lever</a></td><td><span class="pill core">core</span></td><td>不手動做，改寫能完成或證明它的工具（codemod、腳本、產生器、子 agent 遵循的 skill）；工具就是審查者可以重跑的成果</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-model-the-domain/SKILL.md" target="_blank" rel="noopener">model-the-domain</a></td><td><span class="pill arch">architecture</span></td><td>用結構表達業務領域，不要散落在各處的條件判斷</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-boundary-discipline/SKILL.md" target="_blank" rel="noopener">boundary-discipline</a></td><td><span class="pill arch">architecture</span></td><td>防護集中在系統邊界（CLI、設定、網路、外部 API）；內部信任型別，業務邏輯放純函式</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-type-system-discipline/SKILL.md" target="_blank" rel="noopener">type-system-discipline</a></td><td><span class="pill arch">architecture</span></td><td>讓不合法的狀態無法被表示；在邊界解析外部資料、窮舉所有 variant、從權威 schema 推導型別</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-make-operations-idempotent/SKILL.md" target="_blank" rel="noopener">make-operations-idempotent</a></td><td><span class="pill arch">architecture</span></td><td>不論先前跑到一半幾次，最後都收斂到同一個狀態</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md" target="_blank" rel="noopener">migrate-callers-then-delete-legacy-apis</a></td><td><span class="pill arch">architecture</span></td><td>同一波把呼叫端搬完並刪掉舊 API，不保留相容層</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md" target="_blank" rel="noopener">separate-before-serializing-shared-state</a></td><td><span class="pill arch">architecture</span></td><td>先消除共享；只有「單一寫入者」真的是不變條件時，才用結構化方式序列化</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-prove-it-works/SKILL.md" target="_blank" rel="noopener">prove-it-works</a></td><td><span class="pill ver">verification</span></td><td>宣告完成前，對實際產出驗證（實際執行、讀實際的值、看 diff），不接受替代指標、自我回報或「編譯過了」</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-fix-root-causes/SKILL.md" target="_blank" rel="noopener">fix-root-causes</a></td><td><span class="pill ver">verification</span></td><td>每個症狀追到系統最早出錯的地方修；只有防護處理的是合理狀態時，加防護才算修好</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-sequence-verifiable-units/SKILL.md" target="_blank" rel="noopener">sequence-verifiable-units</a></td><td><span class="pill ver">verification</span></td><td>多步驟工作切成每步結束都能驗證的小單位，驗完再做下一步；commit 與 PR 的順序也要能自我證明</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-test-behavior-not-implementation/SKILL.md" target="_blank" rel="noopener">test-behavior-not-implementation</a></td><td><span class="pill ver">verification</span></td><td>測試斷言使用者看得到的行為：行為壞了會失敗，只改內部不會失敗</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-explain-the-number/SKILL.md" target="_blank" rel="noopener">explain-the-number</a></td><td><span class="pill ver">verification</span></td><td>信任、回報、根據量測數字行動之前，找出是什麼限制了它，並排除量到的其實是別的東西</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-guard-the-context-window/SKILL.md" target="_blank" rel="noopener">guard-the-context-window</a></td><td><span class="pill del">delegation</span></td><td>大量工作交給子 agent；主對話只留摘要，不留原始內容</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-never-block-on-the-human/SKILL.md" target="_blank" rel="noopener">never-block-on-the-human</a></td><td><span class="pill del">delegation</span></td><td>先做、交出結果，讓人事後修正；只有不可逆的操作才先確認</td></tr>
+    <tr><td><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/principle-encode-lessons-in-structure/SKILL.md" target="_blank" rel="noopener">encode-lessons-in-structure</a></td><td><span class="pill meta">meta</span></td><td>把規則寫成 lint、metadata、執行期檢查或腳本，不要再多寫一段文字</td></tr>
+  </table>
+</section>
+
+<section id="agents">
+  <h2>7. 兩個 subagent</h2>
+  <div class="grid">
+    <div class="card">
+      <h4><a href="https://github.com/cursor/plugins/blob/main/pstack/agents/poteto-agent.md" target="_blank" rel="noopener">poteto-agent</a></h4>
+      <p>poteto-mode 執行時派出去的 delegate（背景執行，預設 <code>claude-opus-5-5-xhigh-fast</code>）。開工前<b>必須完整讀過 poteto-mode 的 SKILL.md 與原則索引</b>；作者特別強調換成一般 subagent 會跳過這一步而跑偏。不能拿它來執行 playbook 本身，playbook 由收到 <code>/poteto-mode</code> 的主對話負責。</p>
+    </div>
+    <div class="card">
+      <h4><a href="https://github.com/cursor/plugins/blob/main/pstack/agents/comment-sicko.md" target="_blank" rel="noopener">Comment Sicko</a></h4>
+      <p>人設是「極度討厭註解」的審查者，只回報、不改 code。只放過：授權標頭、外部依賴造成的非顯而易見行為、公開 API 的文件註解、說明限制的 issue／RFC 連結、少數 lint 指令。自家 code 裡需要註解解釋的怪行為，會把該符號標成 <code>MUST KILL</code>，建議改名、抽出、補型別或重新設計。<code>eslint-disable</code>、<code>@ts-ignore</code> 若壓掉的是會抓真 bug 的規則也一併標出。</p>
+    </div>
+  </div>
+</section>
+
+<section id="benny">
+  <h2>8. <a href="https://github.com/cursor/plugins/tree/main/pstack/automations/benny" target="_blank" rel="noopener">benny</a> 自動化（預設不啟用）</h2>
+  <div class="card">
+    <p style="margin-top:0">兩個 Cursor automation，處理 Slack 上的問題回報：</p>
+    <ol>
+      <li><b>triage</b>：分流每一則回報。</li>
+      <li><b>reproduce-and-fix</b>：重現確認過的 bug（要有實際 UI 證據），可能準備一個小的修正草稿。</li>
+    </ol>
+    <p style="margin-bottom:0">設定方式是讓 Cursor 讀 <a href="https://github.com/cursor/plugins/blob/main/pstack/automations/benny/FOR_AGENTS.md" target="_blank" rel="noopener"><code>FOR_AGENTS.md</code></a>，把整包複製到目標 repo 的 <code>.cursor/automations/benny/</code>，個人設定放在包外（例如 <code>.cursor/benny/</code>）。<b>依賴 Cursor automations，只能在 Cursor 上用。</b></p>
+  </div>
+</section>
+
+<section id="install">
+  <h2>9. 安裝與設定</h2>
+  <pre><code># Cursor
+/add-plugin pstack
+
+# Claude Code
+/plugin marketplace add cursor/plugins
+/plugin install pstack@cursor-plugins</code></pre>
+  <ul>
+    <li>Claude Code 的指令會加前綴：<code>/poteto-mode</code> 要打成 <code>/pstack:poteto-mode</code>。</li>
+    <li>Claude Code 對第三方 marketplace 預設不自動更新，要在 <code>/plugin</code> 的 marketplaces 分頁手動開啟。</li>
+    <li><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/setup-pstack/SKILL.md" target="_blank" rel="noopener"><code>/pstack:setup-pstack</code></a> 會把 model 設定寫到 <code>~/.claude/rules/pstack-models.md</code>。</li>
+    <li>預設 model：寫 code、寫文字、判斷都用 Opus 5.5 xhigh；Fable 5.2 只在你指定，或同一任務 Opus 失敗兩次後才用；審查小組是 Fable 5.2／Opus 5.5／Gemini 4 Neon。</li>
+    <li>需要 Cursor 專屬功能（bugbot、automations）的步驟，在 Claude Code 會被跳過，只留一行提示（名稱對照見 <a href="https://github.com/cursor/plugins/blob/main/pstack/docs/harness/claude-code.md" target="_blank" rel="noopener">docs/harness/claude-code.md</a>）。</li>
+  </ul>
+</section>
+
+<section id="compare">
+  <h2>10. 跟我目前設定的對照</h2>
+  <div class="callout ok">
+    <b>重疊：觀念跟「驗證與分析原則」很接近</b>
+    prove-it-works（實際產出驗證）、attack-the-premise（驗證前提本身）、explain-the-number（效能數字先找瓶頸）、fix-root-causes、test-behavior-not-implementation、encode-lessons-in-structure，在我的驗證與分析原則裡都有對應的條目。
+  </div>
+  <div class="callout info">
+    <b>定位：跟 superpowers 同類</b>
+    都是方法論型的 skill 套件。差別在 pstack 更偏多 model 平行審查、長時間自動跑到 merge，並且不重視事前寫計畫。
+  </div>
+  <div class="callout warn">
+    <b>衝突：never-block-on-the-human</b>
+    pstack 主張「先做、讓人事後修正」，我的規則是「範圍不外擴，codebase 線索指向別處時先詢問，絕不先斬後奏」。若要導入，這條需要調整或停用。
+  </div>
+  <div class="callout warn">
+    <b>限制：依賴 Cursor 生態</b>
+    bugbot、automations（benny）、<a href="https://github.com/cursor/plugins/tree/main/cursor-team-kit" target="_blank" rel="noopener"><code>cursor-team-kit</code></a> 裡的 deslop／control-ui 在 Claude Code 用不到；opening a pr、shipping 等 playbook 預設走 GitHub，跟公司的 Azure DevOps 流程也不同。
+  </div>
+  <h3>值得單獨參考的</h3>
+  <ul>
+    <li><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/interrogate/SKILL.md" target="_blank" rel="noopener"><code>/interrogate</code></a>：多 model 審查、只留實證發現，可對照現有的 code-review 做法。</li>
+    <li><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/blast-radius/SKILL.md" target="_blank" rel="noopener"><code>/blast-radius</code></a>：小改動的影響範圍評估，要求用執行結果證明安全。</li>
+    <li><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md" target="_blank" rel="noopener"><code>/correct</code></a>、<a href="https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md" target="_blank" rel="noopener"><code>/no-prose</code></a>：把反覆糾正的規則改用機制擋下，可以拿來檢視自己的 CLAUDE.md 與 rules 有哪些能改成 lint 或測試。</li>
+  </ul>
+</section>
+
+<section id="refs" class="refs">
+  <h2>11. 參考連結</h2>
+  <div class="card">
+    <h3 style="margin-top:0">本文直接引用的來源</h3>
+    <ul>
+      <li><a href="https://github.com/cursor/plugins/tree/main/pstack" target="_blank" rel="noopener">pstack 資料夾</a>：GitHub 上的原始位置<br><span class="u">https://github.com/cursor/plugins/tree/main/pstack</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/README.md" target="_blank" rel="noopener">pstack/README.md</a>：本文主要來源<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/README.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/plugin.json" target="_blank" rel="noopener">pstack/plugin.json</a>：版本、作者、授權<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/plugin.json</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/.cursor-plugin/plugin.json" target="_blank" rel="noopener">.cursor-plugin/plugin.json</a>：Cursor 用的 manifest<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/.cursor-plugin/plugin.json</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/agents/poteto-agent.md" target="_blank" rel="noopener">agents/poteto-agent.md</a><br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/agents/poteto-agent.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/agents/comment-sicko.md" target="_blank" rel="noopener">agents/comment-sicko.md</a><br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/agents/comment-sicko.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/automations/benny/README.md" target="_blank" rel="noopener">automations/benny/README.md</a><br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/automations/benny/README.md</span></li>
+    </ul>
+    <h3>延伸閱讀（本文未逐篇讀過）</h3>
+    <ul>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md" target="_blank" rel="noopener">skills/poteto-mode/SKILL.md</a>：核心規則與原則索引<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/tree/main/pstack/skills/poteto-mode/playbooks" target="_blank" rel="noopener">skills/poteto-mode/playbooks/</a>：22 份 playbook<br><span class="u">https://github.com/cursor/plugins/tree/main/pstack/skills/poteto-mode/playbooks</span></li>
+      <li><a href="https://github.com/cursor/plugins/tree/main/pstack/skills" target="_blank" rel="noopener">skills/</a>：全部 skill 資料夾<br><span class="u">https://github.com/cursor/plugins/tree/main/pstack/skills</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/harness/claude-code.md" target="_blank" rel="noopener">docs/harness/claude-code.md</a>：Claude Code 名稱對照<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/harness/claude-code.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/tree/main/harness/pstack" target="_blank" rel="noopener">harness/pstack/</a>：Claude Code 實際安裝的產生副本<br><span class="u">https://github.com/cursor/plugins/tree/main/harness/pstack</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/automations/benny/FOR_AGENTS.md" target="_blank" rel="noopener">automations/benny/FOR_AGENTS.md</a>：benny 設定說明<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/automations/benny/FOR_AGENTS.md</span></li>
+    </ul>
+    <h3>pstack 教學（docs/guide）</h3>
+    <ul>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/README.md" target="_blank" rel="noopener">README.md</a>：導讀<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/README.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/01-setup.md" target="_blank" rel="noopener">01-setup.md</a>：安裝與設定<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/01-setup.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/02-poteto-mode.md" target="_blank" rel="noopener">02-poteto-mode.md</a>：poteto-mode<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/02-poteto-mode.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/03-understand.md" target="_blank" rel="noopener">03-understand.md</a>：理解問題<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/03-understand.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/04-design.md" target="_blank" rel="noopener">04-design.md</a>：設計<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/04-design.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/05-build-and-clean.md" target="_blank" rel="noopener">05-build-and-clean.md</a>：實作與清理<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/05-build-and-clean.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/06-verify-and-ship.md" target="_blank" rel="noopener">06-verify-and-ship.md</a>：驗證與交付<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/06-verify-and-ship.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/07-overnight.md" target="_blank" rel="noopener">07-overnight.md</a>：隔夜自動跑<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/07-overnight.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/08-principles.md" target="_blank" rel="noopener">08-principles.md</a>：原則<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/08-principles.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/09-make-it-yours.md" target="_blank" rel="noopener">09-make-it-yours.md</a>：客製化<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/09-make-it-yours.md</span></li>
+      <li><a href="https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md" target="_blank" rel="noopener">10-recipes-and-pitfalls.md</a>：常見做法與陷阱<br><span class="u">https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md</span></li>
+    </ul>
+    <h3>相關外部連結</h3>
+    <ul>
+      <li><a href="https://github.com/cursor/plugins" target="_blank" rel="noopener">cursor/plugins</a>：整個 plugin repo<br><span class="u">https://github.com/cursor/plugins</span></li>
+      <li><a href="https://github.com/cursor/plugins/tree/main/cursor-team-kit" target="_blank" rel="noopener">cursor-team-kit</a>：deslop、control-cli、control-ui 所在的 plugin<br><span class="u">https://github.com/cursor/plugins/tree/main/cursor-team-kit</span></li>
+      <li><a href="https://cursor.com/docs/skills#using-a-skill-as-a-custom-mode" target="_blank" rel="noopener">Cursor 文件：把 skill 當 custom mode 使用</a>：README 提到的長駐 poteto-mode 方式<br><span class="u">https://cursor.com/docs/skills#using-a-skill-as-a-custom-mode</span></li>
+      <li><a href="https://x.com/poteto" target="_blank" rel="noopener">poteto（作者）的 X 帳號</a>：README 開頭附的連結<br><span class="u">https://x.com/poteto</span></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  本文依 pstack 的 README.md、plugin.json、.cursor-plugin/plugin.json、agents/*.md、automations/benny/README.md 整理（2026-12-09）。各 skill 的說明翻譯自 README 的摘要，未逐一讀過每個 SKILL.md 全文。「跟我目前設定的對照」一節是我的分析，不是 pstack 的內容。
+</footer>
+
+</div>
+</body>
+</html>
