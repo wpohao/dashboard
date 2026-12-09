@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>杜拉克知識工作管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reference document, scanned by managers, calm and exact
+   IDEA a precision instrument: one long scale from 監工 to 指揮, with an orange pointer
+   PICTURE timeline scale of Drucker's key works, 1911 to 2004, pointer on the shift
+   COLOUR aluminium #e9eaec ground, black ink, orange #ff4f00 pointer; night #141517
+   TYPE Geist 500 + Noto Sans TC for Chinese
+   LAYOUT title and readout across the top, full-width scale beneath; sections below as two-column bands; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--paper:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#ececee);--mute:light-dark(#4d5157,#a6aab1);--rule:light-dark(#c9ccd1,#33363b);--or:#ff4f00;--or2:light-dark(#c23c00,#ff7a3d);--good:light-dark(#0f6b45,#5fd19b);--bad:light-dark(#b0291c,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.75 Geist,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.15;letter-spacing:-.01em;margin:0 0 14px;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(24px,2.8vw,32px);line-height:1.25;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h3{font-size:18px;line-height:1.4;margin:22px 0 6px;font-weight:700}
+p{margin:0 0 12px}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:46em;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.readout{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.readout .k{font-size:14px;color:var(--mute);margin:0}
+.readout .v{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:clamp(22px,2.4vw,28px);font-weight:700;line-height:1.3;margin:4px 0 8px}
+.readout .v span.arrow{color:var(--or);font-weight:500}
+.readout .s{font-size:15px;color:var(--mute);margin:0}
+.fig{position:relative;min-height:250px;margin-top:clamp(20px,3vw,36px);background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Geist,"Noto Sans TC",sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+nav.scroll{position:relative;display:flex;gap:6px;overflow-x:auto;padding:12px max(5vw,16px);background:var(--ink);scrollbar-width:thin}
+nav.scroll a{flex:none;color:var(--bg);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:6px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:color-mix(in srgb,var(--bg) 18%,transparent);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section.band+section.band{border-top:1px solid var(--rule)}
+.alt{background:var(--paper)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:clamp(18px,4vw,56px)}
+.sec>header p{color:var(--mute);font-size:15.5px}
+.part{display:inline-block;font-size:14px;color:var(--or2);font-weight:500;margin-bottom:6px}
+ol,ul{margin:0 0 12px;padding-inline-start:1.4em}
+li{margin:4px 0}
+li::marker{color:var(--or2)}
+b,strong{font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.alt .card{background:var(--bg)}
+section:not(.alt) .card{background:var(--paper)}
+.card h3{margin-top:0}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.six{counter-reset:n;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;list-style:none;padding:0}
+.six li{counter-increment:n;margin:0;position:relative;padding:16px 18px 16px 58px}
+.six li::before{content:counter(n);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--or);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{text-align:start;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+thead th{font-size:14.5px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:700;white-space:nowrap}
+.gb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gb .card h3{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.g .dot{background:var(--good)}.b .dot{background:var(--bad)}
+.gb ol{padding-inline-start:1.3em}
+.gb li{margin:10px 0}
+.gb li b{display:block}
+.gb li span{color:var(--mute);font-size:15px}
+blockquote{margin:14px 0;padding:12px 18px;border-inline-start:4px solid var(--or);background:var(--bg);border-radius:0 8px 8px 0;font-size:17px}
+section:not(.alt) blockquote{background:var(--paper)}
+.sum{background:var(--ink);color:var(--bg)}
+.sum h2{color:var(--bg)}
+.sum p{max-width:52em;font-size:18px}
+.sum .k{color:var(--or);font-weight:700}
+.note{font-size:14px;color:var(--mute)}
+footer{padding:22px max(5vw,16px);font-size:14px;color:var(--mute)}
+a{color:var(--or2)}
+@media(max-width:900px){.top,.sec{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid2,.gb{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-weight:500;font-size:13px}.stack td:first-child{padding-inline-start:0;font-size:16px}.stack td:first-child::before{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>彼得‧杜拉克：如何管理高腦力工作</h1>
+        <p class="lede">知識工作者帶著自己的生產工具，也往往比主管更懂工作本身。杜拉克認為，管理他們的重點是界定對的任務、給予自主並要求成果、用人所長、保護專注時間，並讓人願意留下來持續學習與貢獻。</p>
+      </div>
+      <div class="readout">
+        <p class="k">管理者角色的轉變</p>
+        <p class="v">監工 <span class="arrow">→</span> 指揮與教練</p>
+        <p class="s">泰勒的科學管理讓勞力工作的生產力提高約五十倍；杜拉克認為，21 世紀的挑戰是對知識工作做出同等貢獻，但不能沿用同一套方法。</p>
+      </div>
+    </div>
+    <div class="fig" id="tl" role="img" aria-label="從 1911 年泰勒《科學管理原理》到 2004 年杜拉克〈高效能主管的八個習慣〉的時間軸"><svg id="tls"></svg></div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="章節">
+  <a href="#premise">基本前提</a>
+  <a href="#six">六個條件</a>
+  <a href="#manager">管理者做法</a>
+  <a href="#habits">五個習慣</a>
+  <a href="#self">管理自己</a>
+  <a href="#compare">知識 vs 勞力</a>
+  <a href="#practice">好與不好的做法</a>
+  <a href="#case">情境對照</a>
+  <a href="#meetings">開會</a>
+  <a href="#summary">總結</a>
+</nav>
+
+<main>
+
+<section class="band" id="premise">
+  <div class="wrap sec">
+    <header>
+      <span class="part">第一部分 · 管理建議</span>
+      <h2>知識工作者不能用管體力勞動的方式管</h2>
+      <p>四個前提，決定了後面所有做法。</p>
+    </header>
+    <div class="grid2">
+      <div class="card"><h3>生產工具在他們腦袋裡</h3><p>知識工作者帶著自己的知識，隨時可以離開，組織不能把他們當成可替換的零件。</p></div>
+      <div class="card"><h3>他們通常比主管更懂工作</h3><p>主管很難逐項監督，只能把方向和目標講清楚。</p></div>
+      <div class="card"><h3>把他們當「志工」來管</h3><p>志工因為認同使命、能有貢獻、能持續成長而留下，知識工作者也一樣。</p></div>
+      <div class="card"><h3>他們是資產，不是成本</h3><p>管理的重點是讓這項資產保值、增值，而不是壓低開支。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="six">
+  <div class="wrap sec">
+    <header>
+      <h2>提升知識工作生產力的六個條件</h2>
+      <p>出自 1999 年〈知識工作者的生產力：最大的挑戰〉。</p>
+    </header>
+    <ol class="six">
+      <li class="card"><b>先問「任務是什麼？」</b><br>知識工作要先定義該做什麼，並拿掉不該做的事。杜拉克認為這是最重要的一步。</li>
+      <li class="card"><b>讓工作者自己管理自己</b><br>給予自主權，也要求為成果負責。</li>
+      <li class="card"><b>持續創新是工作的一部分</b><br>創新是職責，不是額外加分。</li>
+      <li class="card"><b>持續學習，也持續教人</b><br>教別人是知識工作者學得最好的方式之一。</li>
+      <li class="card"><b>品質至少跟數量一樣重要</b><br>研究、診斷、策略的本質在品質，光算件數或工時沒有意義。</li>
+      <li class="card"><b>讓人「願意」留下來</b><br>讓知識工作者覺得在這裡做事，比去其他地方更好。</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="manager">
+  <div class="wrap sec">
+    <header>
+      <h2>管理者的五項基本做法</h2>
+      <p>從「告訴人怎麼做」轉為「講清楚要什麼成果」。</p>
+    </header>
+    <div>
+      <ul>
+        <li><b>目標管理與自我控制（MBO）：</b>主管和部屬一起定目標，之後由工作者對照目標自己衡量進度。</li>
+        <li><b>重效能，也重效率：</b>「效率是把事情做對，效能是做對的事情。」知識工作要先確保做的是對的事。</li>
+        <li><b>計畫性放棄：</b>定期檢視「如果今天還沒開始做這件事，我們還會做嗎？」不會就停掉，把人力移到更有價值的地方。</li>
+        <li><b>用人所長，而不是補人所短：</b>依長處安排工作，讓弱點不會造成影響。</li>
+        <li><b>把人當夥伴，不當下屬：</b>溝通的重點是讓對方理解目標與脈絡，而不是單向下命令。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="habits">
+  <div class="wrap sec">
+    <header>
+      <h2>知識工作者的五個習慣</h2>
+      <p>出自《杜拉克談高效能的五個習慣》（The Effective Executive，1967）。</p>
+    </header>
+    <ol class="six">
+      <li class="card"><b>知道時間花在哪裡</b><br>先記錄，再刪掉浪費時間的事，最後把剩下的時間整合成大段使用。腦力工作需要連續、不被打斷的整塊時間。</li>
+      <li class="card"><b>重視貢獻</b><br>常問「我能為組織的成果貢獻什麼？」而不是「我有多忙」。</li>
+      <li class="card"><b>發揮長處</b><br>包括自己、同事、上司的長處。</li>
+      <li class="card"><b>要事優先，一次一件</b><br>專注是高效能的關鍵。</li>
+      <li class="card"><b>做有效的決策</b><br>少而重要的決策勝過大量小決策；先釐清問題本質，並主動聽取反對意見。</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="self">
+  <div class="wrap sec">
+    <header>
+      <h2>管理自己的職涯</h2>
+      <p>出自〈管理自己〉（Managing Oneself，1999）。</p>
+    </header>
+    <div class="grid2">
+      <div class="card"><h3>我的長處是什麼？</h3><p>用「回饋分析」：做重大決定時寫下預期結果，九到十二個月後對照實際結果。</p></div>
+      <div class="card"><h3>我怎麼做事最有效？</h3><p>靠讀還是靠聽吸收資訊？獨自做還是跟人合作比較好？</p></div>
+      <div class="card"><h3>我的價值觀是什麼？</h3><p>如果跟組織的價值觀衝突，再有能力也很難做好。</p></div>
+      <div class="card"><h3>我適合在哪裡？該貢獻什麼？</h3><p>找到能發揮長處、符合價值觀的位置，再決定要交出什麼成果。</p></div>
+      <div class="card"><h3>為人際關係負責</h3><p>主動讓同事知道你的工作方式和目標，也去了解他們的。</p></div>
+      <div class="card"><h3>為人生下半場做準備</h3><p>知識工作者的職涯很長，及早培養第二專長或第二個舞台。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="compare">
+  <div class="wrap">
+    <span class="part">第二部分 · 知識工作 vs 勞力工作</span>
+    <h2>十個面向的根本差異</h2>
+    <p class="lede" style="margin-bottom:18px">交響樂團的指揮不會演奏每一種樂器，卻要讓每位專業演奏者朝同一首曲子努力。管理知識工作者也一樣。</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>面向</th><th>勞力工作（泰勒模式）</th><th>知識工作（杜拉克觀點）</th></tr></thead>
+        <tbody id="cmp"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="practice">
+  <div class="wrap">
+    <h2>好的做法與不好的做法</h2>
+    <p class="lede" style="margin-bottom:18px">管理者放手的是「方法」，不是「標準」。</p>
+    <div class="gb">
+      <div class="card g"><h3><span class="dot"></span>好的做法</h3><ol id="good"></ol></div>
+      <div class="card b"><h3><span class="dot"></span>不好的做法</h3><ol id="bad"></ol></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="case">
+  <div class="wrap sec">
+    <header>
+      <h2>情境對照：管理一個產品開發團隊</h2>
+      <p>同一個團隊，兩種管法。</p>
+    </header>
+    <div>
+      <div class="grid2">
+        <div class="card"><h3>勞力式管法</h3><p>主管拆好任務、指定每人每天完成幾項、每天開進度會逐條檢查、以完成件數評比。</p></div>
+        <div class="card"><h3>知識工作式管法</h3><p>主管說明要解決的客戶問題與成功標準，團隊一起決定做法與分工；主管定期確認方向、排除跨部門障礙、保護團隊不被臨時需求打斷；評估看產品是否真的解決問題、品質如何。</p></div>
+      </div>
+      <h3>杜拉克也提醒的限制</h3>
+      <ul>
+        <li><b>很多工作是混合型的。</b>杜拉克稱這類人為「技術人員」，例如外科醫師、實驗室技術員、維修工程師。手的部分可以標準化與改善流程，腦的部分仍要給予判斷空間。</li>
+        <li><b>自主不等於放任。</b>知識工作者要為成果負責，目標要清楚，回饋要誠實。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="meetings">
+  <div class="wrap">
+    <span class="part">第三部分 · 開會</span>
+    <h2>會議是組織不完美的妥協：能少開就少開，要開就開得有紀律</h2>
+    <p class="lede" style="margin-bottom:22px">出自《杜拉克談高效能的五個習慣》與 2004 年《哈佛商業評論》〈高效能主管的八個習慣〉。</p>
+
+    <div class="grid2">
+      <div>
+        <h3 style="margin-top:0">核心觀點</h3>
+        <ul>
+          <li><b>開會和工作只能二選一。</b>人要嘛在開會，要嘛在工作，會議時間是從真正工作中拿走的時間。</li>
+          <li><b>會議代表組織設計有缺陷。</b>職責清楚、資訊充足的組織，大部分會議根本不必開。</li>
+          <li><b>會議過多是「組織不良」的症狀。</b>主管若有相當大比例的時間（他舉過約四分之一的例子）在開會，就該檢討組織結構。</li>
+          <li><b>會議應該是例外，不是常態。</b></li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="margin-top:0">找出開會太多的根本原因</h3>
+        <ul>
+          <li><b>反覆出現的危機：</b>同樣的問題每年發生，該建制度卻一直靠開會救火。</li>
+          <li><b>人員過多：</b>人一多，協調變多，會議自然增加。</li>
+          <li><b>組織不良：</b>權責不清、層層協調，只好靠會議補位。</li>
+          <li><b>資訊流通不良：</b>該知道的人沒拿到資訊，只好開會轉達。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>非開不可時：先決定這是哪一種會議</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>會議類型</th><th>怎麼進行</th></tr></thead>
+        <tbody id="mt"></tbody>
+      </table>
+    </div>
+
+    <div class="grid2" style="margin-top:22px">
+      <div class="card">
+        <h3>開會的紀律</h3>
+        <ol>
+          <li><b>一開始就說明目的，並堅守目的；</b>不臨時加入新議題。</li>
+          <li><b>目的達成就散會，</b>不因為排了一小時就開滿一小時。</li>
+          <li><b>會後一定要追蹤。</b>史隆（Alfred Sloan）會後寄出簡短備忘錄：結論、負責人、期限、向誰回報。沒有後續行動的會議，等於沒開。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>決策會議：要的是不同意見</h3>
+        <p>某次通用汽車高層會議一致同意某項決定，史隆提議延後討論，讓大家有時間提出不同意見，才能真正理解這個決定。</p>
+        <ul>
+          <li>沒有反對意見的決策，很可能沒想清楚。</li>
+          <li>好決策來自不同觀點的衝突與比較。</li>
+          <li>異議提供替代方案，原決策失敗時才有備案。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>套用到現代職場</h3>
+    <div class="grid2">
+      <ul>
+        <li><b>定期盤點例行會議：</b>這個會如果今天才要開始，我們還會開嗎？</li>
+        <li><b>能用書面解決就不開會：</b>單純傳遞資訊，寄文件或訊息即可。</li>
+        <li><b>限縮與會人數：</b>只邀請要做決定或提供關鍵意見的人。</li>
+      </ul>
+      <ul>
+        <li><b>每場會議有明確產出：</b>開會前寫下「結束時我們要得到什麼」。</li>
+        <li><b>會後發出行動清單：</b>結論、負責人、期限。</li>
+        <li><b>保護專注時間：</b>固定幾個不開會的時段，讓深度工作不被切碎。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band sum" id="summary">
+  <div class="wrap">
+    <h2>總結</h2>
+    <p>管理勞力工作者，靠的是把工作設計好、讓人照做；管理知識工作者，靠的是<span class="k">把目標講清楚、把障礙拿掉、讓人用自己的專業去達成</span>。</p>
+    <p>主管的角色從「監工」變成「指揮與教練」；會議則是組織設計不良的補救措施，不是工作本身。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">主要參考：杜拉克《杜拉克談高效能的五個習慣》（1967）、〈知識工作者的生產力：最大的挑戰〉（1999）、〈管理自己〉（1999）、〈高效能主管的八個習慣〉（2004）。內容為整理與摘述，非原文引用。</div>
+</footer>
+
+<script>
+{
+const cmp=[
+["任務","事先定好，管理者告訴你怎麼做","要先問「任務是什麼」，常由工作者自己界定"],
+["誰最懂工作","管理者或工程師研究出「最佳做法」","工作者通常比主管更懂"],
+["生產工具","屬於公司（機器、產線）","在工作者腦中，人走了工具也帶走"],
+["衡量重點","數量、速度、良率","品質優先，數量其次；成果常難以即時量化"],
+["控制方式","監督、標準作業程序","目標共識加上自我控制"],
+["人的定位","成本，越低越好","資產，要讓它增值"],
+["留人關鍵","薪資、工作保障","使命、貢獻感、成長、自主"],
+["學習","訓練一次，照做即可","持續學習、持續教人"],
+["時間","可切分、可排班","需要大段不被打斷的時間"],
+["主管角色","指揮者、監督者","像樂團指揮或教練：定方向、配資源、清障礙"]];
+document.getElementById('cmp').innerHTML=cmp.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+
+const good=[
+["和工作者一起界定任務，而不是直接派工","問「這個工作的目的是什麼？」「哪些事其實不該由你做？」拿掉填表、會議、行政雜務，生產力就能大幅提升。"],
+["講清楚要什麼成果，不規定怎麼做","目標明確且雙方同意；方法交給專業者，主管提供資源、排除障礙。"],
+["用人所長","安排職位先問「這個人最擅長什麼」，讓弱點變得無關緊要。"],
+["保護專注時間","減少不必要的會議、打斷和臨時報告，留給團隊整塊時間。"],
+["把品質放在衡量的中心","先釐清這份工作的品質是什麼：研究員是洞見，客服是問題真正被解決。"],
+["雙向溝通","也問部屬：「你需要我做什麼，你才能把工作做好？」"],
+["投資學習，鼓勵教學","進修、輪調、挑戰性專案；讓資深者帶新人。"],
+["像對待志工一樣對待他們","讓他們知道工作的意義、看到貢獻的結果、參與決策。"]];
+const bad=[
+["把知識工作當產線管","用打卡、工時、鍵盤活動量衡量貢獻，結果看起來很忙，有價值的成果反而變少。"],
+["微觀管理，規定每一步","壓抑判斷力與創新；有能力的人離開，留下的人只會照做。"],
+["只看數量指標","程式碼行數、通話件數、報告頁數，誘導人做容易計算而不是重要的事。"],
+["讓專業人員被雜務淹沒","高薪請來的專家，一半時間在開會、填表、跑流程。"],
+["只盯著弱點","考核只要求改善缺點，把人磨成各方面都普通的人。"],
+["把人當成本，先砍學習","短期省下訓練費，長期失去競爭力。"],
+["單向下命令，不說明脈絡","只交代做什麼不說為什麼，等於浪費他們的專業。"],
+["什麼都不肯停掉","舊專案、舊報表持續累積，卻不斷加新任務，違背計畫性放棄。"]];
+const li=a=>a.map(([t,d])=>'<li><b>'+t+'</b><span>'+d+'</span></li>').join('');
+document.getElementById('good').innerHTML=li(good);
+document.getElementById('bad').innerHTML=li(bad);
+
+const mt=[
+["擬定聲明或方案","有人事先準備草稿，會後有人負責定稿"],
+["發布消息","只宣布、說明，不討論"],
+["報告型","只討論報告內容"],
+["每人輪流報告","完全不討論，或只問釐清問題，每人時間有限"],
+["向主管匯報","主管聆聽、提問，不做長篇發言"]];
+document.getElementById('mt').innerHTML=mt.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+
+const ev=[
+{y:1911,t:"泰勒《科學管理原理》",d:"勞力工作生產力起飛",side:-1},
+{y:1959,t:"杜拉克提出「知識工作者」",d:"《明日的里程碑》",side:1},
+{y:1967,t:"《有效的經營者》",d:"五個高效能習慣、會議觀",side:-1},
+{y:1999,t:"〈知識工作者的生產力〉",d:"六個條件、〈管理自己〉",side:1,hot:1},
+{y:2004,t:"〈高效能主管的八個習慣〉",d:"《哈佛商業評論》",side:-1}];
+const s=document.getElementById('tls'),box=document.getElementById('tl');
+const est=str=>[...str].reduce((w,c)=>w+(c.charCodeAt(0)>255?15:8.4),0);
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;
+  const css=getComputedStyle(document.documentElement);
+  let o='';
+  if(W<520){
+    const need=ev.length*64+40;
+    if(box.style.minHeight!==need+'px'){box.style.minHeight=need+'px';return}
+    const x=28,top=32,step=(H-64)/(ev.length-1);
+    o+=`<line x1="${x}" y1="${top}" x2="${x}" y2="${H-32}" stroke="var(--ink)" stroke-width="2"/>`;
+    ev.forEach((e,i)=>{const y=top+i*step;
+      o+=`<circle cx="${x}" cy="${y}" r="${e.hot?8:5}" fill="${e.hot?'var(--or)':'var(--ink)'}"/>`;
+      o+=`<text x="${x+20}" y="${y-4}" font-size="15" font-weight="700" fill="var(--ink)">${e.y}　${e.t}</text>`;
+      o+=`<text x="${x+20}" y="${y+16}" font-size="13.5" fill="var(--mute)">${e.d}</text>`;});
+  }else{
+    if(box.style.minHeight){box.style.minHeight='';return}
+    const pad=24,y0=H/2,x0=pad,x1=W-pad,a=1905,b=2010,X=v=>x0+(v-a)/(b-a)*(x1-x0);
+    o+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="var(--ink)" stroke-width="2"/>`;
+    for(let v=1910;v<=2010;v+=10){const big=v%50===0;
+      o+=`<line x1="${X(v)}" y1="${y0-(big?9:5)}" x2="${X(v)}" y2="${y0+(big?9:5)}" stroke="var(--ink)" stroke-width="${big?2:1}"/>`;
+      if(big||W>820)o+=`<text x="${X(v)}" y="${y0+(big?28:24)}" font-size="${big?14:12.5}" text-anchor="middle" fill="var(--mute)">${v}</text>`;}
+    ev.forEach(e=>{const x=X(e.y),up=e.side<0,len=up?62:70;
+      const w=Math.max(est(e.y+'　'+e.t),est(e.d));
+      const lx=Math.min(Math.max(x-w/2,pad),W-pad-w);
+      const ty=up?y0-len-22:y0+len+10;
+      o+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${up?y0-len:y0+len}" stroke="${e.hot?'var(--or)':'var(--rule)'}" stroke-width="${e.hot?3:1.5}"/>`;
+      o+=`<circle cx="${x}" cy="${y0}" r="${e.hot?8:5}" fill="${e.hot?'var(--or)':'var(--ink)'}"/>`;
+      o+=`<text x="${lx}" y="${ty}" font-size="15" font-weight="700" fill="${e.hot?'var(--or2)':'var(--ink)'}">${e.y}　${e.t}</text>`;
+      o+=`<text x="${lx}" y="${ty+20}" font-size="13.5" fill="var(--mute)">${e.d}</text>`;});
+  }
+  s.innerHTML=o;
+};
+const ro=new ResizeObserver(draw);ro.observe(box);
+if(document.fonts)document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
