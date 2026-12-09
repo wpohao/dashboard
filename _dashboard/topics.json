@@ -2,8 +2,16 @@
   "title": "我的知識庫",
   "subtitle": "依主題整理的文章、分析與計畫",
   "outputs": [
-    { "file": "../dashboard.html", "scope": "all",    "note": "本機版：全部主題，放在 MyGithub 根目錄（不進 git）" },
-    { "file": "index.html",        "scope": "public", "note": "公開版：只有 public 主題，GitHub Pages 首頁（由 Actions 產生）" }
+    {
+      "file": "../dashboard.html",
+      "scope": "all",
+      "note": "本機版：全部主題，放在 MyGithub 根目錄（不進 git）"
+    },
+    {
+      "file": "index.html",
+      "scope": "public",
+      "note": "公開版：只有 public 主題，GitHub Pages 首頁（由 Actions 產生）"
+    }
   ],
   "topics": [
     {
@@ -22,7 +30,11 @@
             "投資新手入門：投資、交易、投機與三種分析方法.pdf": "39 頁新手簡報：先分清投資、交易、投機，再學基本面、籌碼面、技術面。含三大法人與真假外資解說，並以 11/30 盤後快報與凱基期貨報告示範怎麼讀法人、期權與散戶指標。"
           }
         },
-        { "type": "file", "path": "../Wheel輪轉策略.html", "localOnly": true },
+        {
+          "type": "file",
+          "path": "../Wheel輪轉策略.html",
+          "localOnly": true
+        },
         {
           "type": "link",
           "url": "https://mis.twse.com.tw/stock/various-areas/etf-price/indicator-disclosure-etf?lang=zhHant",
@@ -40,7 +52,11 @@
       "color": "#a24be0",
       "public": true,
       "sources": [
-        { "type": "subfolders", "dir": "Lab", "entry": "index.html" },
+        {
+          "type": "subfolders",
+          "dir": "Lab",
+          "entry": "index.html"
+        },
         {
           "type": "link",
           "url": "https://wpohao.github.io/castle-life/",
@@ -107,7 +123,13 @@
       "color": "#e0662b",
       "public": true,
       "sources": [
-        { "type": "files", "dir": "Career" }
+        {
+          "type": "files",
+          "dir": "Career",
+          "desc": {
+            "職能重疊分析.pdf": "4 頁對話整理：同時擔任 PL 與 BE，實際上包了 PL、BA、SA、BE、技術協調、對外技術窗口、ISO 文件管理七種職能。用角色負荷過重、關鍵人物依賴、責任與權限不對等三個概念拆解，並指出只看 BE 產出會低估協調與管理的貢獻。"
+          }
+        }
       ]
     },
     {
@@ -118,7 +140,11 @@
       "color": "#1baf7a",
       "public": false,
       "sources": [
-        { "type": "subfolders", "dir": "../旅遊計畫", "entry": "行程規劃.html" }
+        {
+          "type": "subfolders",
+          "dir": "../旅遊計畫",
+          "entry": "行程規劃.html"
+        }
       ]
     }
   ]
