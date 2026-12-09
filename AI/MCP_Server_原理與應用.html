@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Server 原理與應用</title>
+<meta name="description" content="給 .NET 開發者的 MCP 入門：Host／Client／Server 架構、一次工具呼叫的完整流程、Tools／Resources／Prompts、stdio 與 HTTP 傳輸，以及用 C# 做一個測試環境唯讀 DB 查詢 Server、改成遠端服務的步驟與安全注意事項。">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#5b6474; --line:#e3e6eb;
+    --pri:#3b5bdb; --pri-soft:#edf1ff; --ok:#2b8a3e; --ok-soft:#ebfbee;
+    --warn:#c2410c; --warn-soft:#fff4e6; --code:#0f172a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+  .wrap{display:grid;grid-template-columns:240px 1fr;max-width:1240px;margin:0 auto;gap:32px;padding:32px 24px}
+  nav{position:sticky;top:24px;align-self:start;font-size:14px}
+  nav b{display:block;margin-bottom:8px;color:var(--sub);font-weight:600;letter-spacing:.05em}
+  nav a{display:block;padding:5px 10px;color:var(--sub);text-decoration:none;border-left:2px solid var(--line)}
+  nav a:hover{color:var(--pri);border-color:var(--pri)}
+  main{min-width:0}
+  header.hero{background:linear-gradient(135deg,#1e2a5a,#3b5bdb);color:#fff;border-radius:16px;padding:40px 36px;margin-bottom:28px}
+  header.hero h1{margin:0 0 8px;font-size:32px}
+  header.hero p{margin:0;opacity:.92;font-size:17px}
+  header.hero .tag{display:inline-block;background:rgba(255,255,255,.16);padding:2px 10px;border-radius:99px;font-size:13px;margin-top:14px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 32px;margin-bottom:22px}
+  h2{margin:0 0 14px;font-size:23px;display:flex;align-items:center;gap:10px}
+  h2 .n{background:var(--pri);color:#fff;border-radius:8px;font-size:14px;padding:2px 9px}
+  h3{font-size:18px;margin:22px 0 8px}
+  p{margin:8px 0}
+  .muted{color:var(--sub)}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  .box{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fcfcfd}
+  .box h4{margin:0 0 6px;font-size:16px}
+  .box p,.box ul{font-size:14.5px;margin:4px 0}
+  .box ul{padding-left:18px}
+  .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--pri-soft);color:var(--pri);margin-right:4px;font-weight:600}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+  .callout{border-left:4px solid var(--pri);background:var(--pri-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+  .callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+  pre{background:var(--code);color:#e2e8f0;padding:16px 18px;border-radius:10px;overflow:auto;font:13.5px/1.6 Consolas,"Cascadia Code",monospace;margin:10px 0}
+  code{font-family:Consolas,"Cascadia Code",monospace;font-size:.92em}
+  p code,li code,td code{background:#eef0f4;padding:1px 6px;border-radius:5px}
+  .c{color:#7dd3fc}.s{color:#fcd34d}.k{color:#c4b5fd}.cm{color:#94a3b8}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#f1f3f7}
+  ol.flow{counter-reset:f;list-style:none;padding:0;margin:12px 0}
+  ol.flow li{counter-increment:f;position:relative;padding:8px 0 8px 44px;border-bottom:1px dashed var(--line)}
+  ol.flow li::before{content:counter(f);position:absolute;left:0;top:8px;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;text-align:center;line-height:30px;font-weight:700;font-size:14px}
+  svg{max-width:100%;height:auto;display:block;margin:10px auto}
+  .idea{position:relative}
+  .idea .stars{position:absolute;top:14px;right:16px;font-size:13px;color:#f59f00}
+  footer{text-align:center;color:var(--sub);font-size:13px;padding:10px 0 30px}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{display:none}.g2,.g3{grid-template-columns:1fr}}
+  @media print{*{print-color-adjust:exact !important}nav{display:none}.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>目錄</b>
+  <a href="#s1">1. 一句話看懂 MCP</a>
+  <a href="#s2">2. 架構：三個角色</a>
+  <a href="#s3">3. 一次工具呼叫的流程</a>
+  <a href="#s4">4. Server 能提供什麼</a>
+  <a href="#s5">5. 傳輸：本機與遠端</a>
+  <a href="#s6">6. 常見的 MCP Server</a>
+  <a href="#s7">7. 應用面全景</a>
+  <a href="#s8">8. 該不該做成 MCP？</a>
+  <a href="#s9">9. 你可以做的點子</a>
+  <a href="#s10">10. 動手做：測試 DB 查詢</a>
+  <a href="#s11">11. 進階：改成遠端服務</a>
+  <a href="#s12">12. 安全與常見坑</a>
+  <a href="#s13">13. 學習路線</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>MCP Server：原理與應用</h1>
+  <p>Model Context Protocol：讓 AI 用統一、可控的方式連上你的系統、資料與工具。</p>
+  <span class="tag">整理日期 2026-12-09 ・ 給 .NET 開發者的入門地圖</span>
+</header>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="n">1</span>一句話看懂 MCP</h2>
+  <p><b>MCP 就像 AI 世界的 USB-C。</b>過去每個 AI 工具（Claude、Cursor、VS Code Copilot…）要接每個系統（GitHub、資料庫、Slack…），都得各寫一套整合：N 個 AI 工具 × M 個系統，就是 N×M 套程式。MCP 定義了一個共同的插槽，系統方只要寫<b>一個 MCP Server</b>，所有支援 MCP 的 AI 工具都能直接接上，工作量變成 N + M。</p>
+  <svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei,sans-serif" font-size="13">
+    <text x="170" y="20" text-anchor="middle" font-weight="700" fill="#c2410c">沒有 MCP：N × M</text>
+    <text x="580" y="20" text-anchor="middle" font-weight="700" fill="#2b8a3e">有 MCP：N + M</text>
+    <g fill="#edf1ff" stroke="#3b5bdb">
+      <rect x="20" y="40" width="90" height="30" rx="6"/><rect x="20" y="95" width="90" height="30" rx="6"/><rect x="20" y="150" width="90" height="30" rx="6"/>
+      <rect x="440" y="40" width="90" height="30" rx="6"/><rect x="440" y="95" width="90" height="30" rx="6"/><rect x="440" y="150" width="90" height="30" rx="6"/>
+    </g>
+    <g fill="#ebfbee" stroke="#2b8a3e">
+      <rect x="230" y="40" width="90" height="30" rx="6"/><rect x="230" y="95" width="90" height="30" rx="6"/><rect x="230" y="150" width="90" height="30" rx="6"/>
+      <rect x="650" y="40" width="90" height="30" rx="6"/><rect x="650" y="95" width="90" height="30" rx="6"/><rect x="650" y="150" width="90" height="30" rx="6"/>
+    </g>
+    <g text-anchor="middle" fill="#1d2330">
+      <text x="65" y="60">Claude</text><text x="65" y="115">Cursor</text><text x="65" y="170">Copilot</text>
+      <text x="275" y="60">GitHub</text><text x="275" y="115">資料庫</text><text x="275" y="170">Slack</text>
+      <text x="485" y="60">Claude</text><text x="485" y="115">Cursor</text><text x="485" y="170">Copilot</text>
+      <text x="695" y="60">GitHub</text><text x="695" y="115">資料庫</text><text x="695" y="170">Slack</text>
+    </g>
+    <g stroke="#c2410c" stroke-width="1.2" opacity=".7">
+      <line x1="110" y1="55" x2="230" y2="55"/><line x1="110" y1="55" x2="230" y2="110"/><line x1="110" y1="55" x2="230" y2="165"/>
+      <line x1="110" y1="110" x2="230" y2="55"/><line x1="110" y1="110" x2="230" y2="110"/><line x1="110" y1="110" x2="230" y2="165"/>
+      <line x1="110" y1="165" x2="230" y2="55"/><line x1="110" y1="165" x2="230" y2="110"/><line x1="110" y1="165" x2="230" y2="165"/>
+    </g>
+    <rect x="565" y="85" width="50" height="50" rx="10" fill="#3b5bdb"/>
+    <text x="590" y="115" text-anchor="middle" fill="#fff" font-weight="700">MCP</text>
+    <g stroke="#3b5bdb" stroke-width="1.6">
+      <line x1="530" y1="55" x2="565" y2="105"/><line x1="530" y1="110" x2="565" y2="110"/><line x1="530" y1="165" x2="565" y2="115"/>
+      <line x1="615" y1="105" x2="650" y2="55"/><line x1="615" y1="110" x2="650" y2="110"/><line x1="615" y1="115" x2="650" y2="165"/>
+    </g>
+  </svg>
+  <div class="callout">
+    <b>核心觀念：</b>MCP 本身<b>不是 AI</b>，也不會讓 AI 變聰明。它只是一份規格，規定「AI 應用程式」和「外部能力」之間怎麼溝通，底層是 JSON-RPC 2.0。Anthropic 在 2024 年 11 月開源發布後，主流 AI 工具都陸續支援，已成為業界通用的標準。
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="n">2</span>架構：Host、Client、Server 三個角色</h2>
+  <svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei,sans-serif" font-size="13">
+    <rect x="10" y="20" width="330" height="225" rx="12" fill="#edf1ff" stroke="#3b5bdb" stroke-width="1.5"/>
+    <text x="25" y="44" font-weight="700" fill="#3b5bdb" font-size="15">Host（AI 應用程式）</text>
+    <text x="25" y="64" fill="#5b6474">例：Claude Code、Claude Desktop、VS Code</text>
+    <rect x="30" y="80" width="120" height="44" rx="8" fill="#fff" stroke="#3b5bdb"/>
+    <text x="90" y="107" text-anchor="middle">LLM（Claude）</text>
+    <rect x="190" y="80" width="130" height="40" rx="8" fill="#fff" stroke="#3b5bdb"/><text x="255" y="105" text-anchor="middle">MCP Client A</text>
+    <rect x="190" y="135" width="130" height="40" rx="8" fill="#fff" stroke="#3b5bdb"/><text x="255" y="160" text-anchor="middle">MCP Client B</text>
+    <rect x="190" y="190" width="130" height="40" rx="8" fill="#fff" stroke="#3b5bdb"/><text x="255" y="215" text-anchor="middle">MCP Client C</text>
+    <line x1="150" y1="102" x2="190" y2="100" stroke="#3b5bdb"/><line x1="150" y1="102" x2="190" y2="155" stroke="#3b5bdb"/><line x1="150" y1="102" x2="190" y2="210" stroke="#3b5bdb"/>
+    <g fill="#ebfbee" stroke="#2b8a3e">
+      <rect x="500" y="75" width="245" height="50" rx="10"/><rect x="500" y="135" width="245" height="45" rx="10"/><rect x="500" y="190" width="245" height="45" rx="10"/>
+    </g>
+    <text x="512" y="96" font-weight="700">Server：SonarQube</text><text x="512" y="115" fill="#5b6474" font-size="12">本機子行程（stdio）</text>
+    <text x="512" y="155" font-weight="700">Server：Playwright 瀏覽器</text><text x="512" y="172" fill="#5b6474" font-size="12">本機子行程（stdio）</text>
+    <text x="512" y="210" font-weight="700">Server：Slack / Gmail</text><text x="512" y="227" fill="#5b6474" font-size="12">遠端服務（HTTP）</text>
+    <g stroke="#2b8a3e" stroke-width="1.6" marker-end="url(#a)">
+      <line x1="320" y1="100" x2="498" y2="100"/><line x1="320" y1="155" x2="498" y2="157"/><line x1="320" y1="210" x2="498" y2="212"/>
+    </g>
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2b8a3e"/></marker></defs>
+    <text x="410" y="92" text-anchor="middle" fill="#2b8a3e" font-size="12">JSON-RPC</text>
+  </svg>
+  <div class="grid g3">
+    <div class="box"><h4>🖥️ Host</h4><p>你直接使用的 AI 程式。負責管理 LLM、決定要連哪些 Server，並在執行工具前詢問你是否允許。</p></div>
+    <div class="box"><h4>🔌 Client</h4><p>Host 內部負責連線的元件，<b>一個 Client 只對應一個 Server</b>，負責收發協定訊息。通常不需要自己寫。</p></div>
+    <div class="box"><h4>🧰 Server</h4><p><b>你要寫的就是這個。</b>它把某個系統的能力（查詢、操作、資料）包裝成標準格式，交給 AI 使用。</p></div>
+  </div>
+  <div class="callout ok"><b>重點：</b>LLM <b>從來不會直接連到 Server</b>。它只看得到工具清單和說明，然後輸出「我想呼叫哪個工具、參數是什麼」，實際發出呼叫的是 Host 裡的 Client。也因此 Host 能在中間攔下來請你核准，這就是 Claude Code 跳出權限詢問的原因。</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="n">3</span>一次工具呼叫的完整流程</h2>
+  <p>假設你對 Claude Code 說：「<i>幫我看 my-api 專案 main 分支的 SonarQube 品質門檻有沒有過</i>」，背後會發生這些事：</p>
+  <ol class="flow">
+    <li><b>連線與握手</b>（啟動時一次）：Client 啟動 Server 並送出 <code>initialize</code>，雙方交換協定版本和各自支援的功能（capabilities）。</li>
+    <li><b>取得工具清單</b>：Client 送出 <code>tools/list</code>，Server 回傳每個工具的<b>名稱、說明和參數 JSON Schema</b>。</li>
+    <li><b>交給 LLM</b>：Host 把你的問題連同工具清單一起送給 Claude。</li>
+    <li><b>LLM 選工具</b>：Claude 讀完說明，判斷應該呼叫 <code>get_project_quality_gate_status</code>，並填好 projectKey 等參數。</li>
+    <li><b>權限檢查</b>：Host 依你的設定直接放行，或跳出詢問。</li>
+    <li><b>實際呼叫</b>：Client 送出 <code>tools/call</code>，Server 去打 SonarQube API，把結果包成文字回傳。</li>
+    <li><b>整理回答</b>：結果送回 Claude，由它用一般的說法告訴你：「沒過，覆蓋率 62%，低於門檻 80%。」</li>
+  </ol>
+  <h3>線路上實際傳的訊息</h3>
+  <pre><span class="cm">// ② Server 回傳的工具清單（節錄）</span>
+{ <span class="c">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="c">"id"</span>: 2, <span class="c">"result"</span>: { <span class="c">"tools"</span>: [{
+    <span class="c">"name"</span>: <span class="s">"get_weather"</span>,
+    <span class="c">"description"</span>: <span class="s">"查詢指定城市目前的天氣"</span>,     <span class="cm">← LLM 靠這段話決定要不要用</span>
+    <span class="c">"inputSchema"</span>: { <span class="c">"type"</span>: <span class="s">"object"</span>,
+      <span class="c">"properties"</span>: { <span class="c">"city"</span>: { <span class="c">"type"</span>: <span class="s">"string"</span> } }, <span class="c">"required"</span>: [<span class="s">"city"</span>] }
+}]}}
+
+<span class="cm">// ⑥ Client 發出的呼叫</span>
+{ <span class="c">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="c">"id"</span>: 3, <span class="c">"method"</span>: <span class="s">"tools/call"</span>,
+  <span class="c">"params"</span>: { <span class="c">"name"</span>: <span class="s">"get_weather"</span>, <span class="c">"arguments"</span>: { <span class="c">"city"</span>: <span class="s">"Taipei"</span> } } }
+
+<span class="cm">// ⑥ Server 的回應</span>
+{ <span class="c">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="c">"id"</span>: 3, <span class="c">"result"</span>: {
+    <span class="c">"content"</span>: [{ <span class="c">"type"</span>: <span class="s">"text"</span>, <span class="c">"text"</span>: <span class="s">"台北 22°C，多雲"</span> }], <span class="c">"isError"</span>: false } }</pre>
+  <div class="callout"><b>由此可知：</b>工具的 <code>description</code> 就是寫給 AI 看的使用說明書。寫得模糊，AI 就會用錯或乾脆不用。這是寫 MCP Server 時最容易忽略、影響卻最大的地方。</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="n">4</span>Server 能提供的三種東西（以及反向能力）</h2>
+  <table>
+    <tr><th style="width:16%">類型</th><th style="width:18%">由誰決定使用</th><th>是什麼</th><th style="width:28%">例子</th></tr>
+    <tr><td><b>Tools</b> 工具</td><td>🤖 AI 自行判斷</td><td>可以被呼叫的函式，可以只查詢，也可以產生副作用（寫入、發送）。<b>最常用，大部分 MCP Server 的主體都是 Tools。</b></td><td><code>run_select</code>、<code>create_issue</code>、<code>send_message</code></td></tr>
+    <tr><td><b>Resources</b> 資源</td><td>🖥️ 應用程式或使用者挑選</td><td>用 URI 識別的唯讀資料，像附加檔案一樣放進對話，當作背景知識。</td><td><code>db://schema/orders</code>、規格文件</td></tr>
+    <tr><td><b>Prompts</b> 提示範本</td><td>🙋 使用者主動選用</td><td>預先寫好、可以帶參數的提示範本。在 Claude Code 裡會變成 <code>/mcp__伺服器名__範本名</code> 這樣的斜線指令。</td><td>「查資料前先確認表結構」的標準問法</td></tr>
+  </table>
+  <h3>反方向：Server 也可以請 Client 幫忙</h3>
+  <div class="grid g3">
+    <div class="box"><h4>Sampling</h4><p>Server 請 Host 的 LLM 幫它產生文字。Server 自己不需要 API key，也不用付費，就能用到 AI。</p></div>
+    <div class="box"><h4>Elicitation</h4><p>Server 執行到一半，請 Host 跳出表單問使用者，例如「要查哪個環境？」。</p></div>
+    <div class="box"><h4>Roots</h4><p>Client 告訴 Server 可以存取哪些資料夾，限制 Server 的作用範圍。</p></div>
+  </div>
+  <p class="muted">※ 反向能力要看 Host 有沒有支援，各家程度不一（推論，實作前請以目標 Host 的文件為準）。剛入門的話，先專心把 Tools 做好就夠了。</p>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="n">5</span>傳輸方式：本機 stdio 與遠端 HTTP</h2>
+  <div class="grid g2">
+    <div class="box">
+      <h4>📟 stdio（本機）</h4>
+      <ul>
+        <li>Host 把 Server 當成<b>子行程</b>啟動（例如 <code>dotnet run</code>、<code>npx xxx</code>）</li>
+        <li>訊息透過<b>標準輸入／輸出</b>傳遞，一行一則 JSON</li>
+        <li>只在你自己的電腦上運作，權限就是你本人的權限</li>
+        <li>適合：存取本機檔案、內網系統、個人工具</li>
+      </ul>
+      <p><span class="pill warn">大坑</span>stdout 是協定專用的通道，<b>所有 log 都必須寫到 stderr</b>。多一行 <code>Console.WriteLine</code>，協定就會壞掉。</p>
+    </div>
+    <div class="box">
+      <h4>🌐 Streamable HTTP（遠端）</h4>
+      <ul>
+        <li>Server 是一個 Web 服務，對外開一個端點（例如 <code>/mcp</code>）</li>
+        <li>Client 用 HTTP POST 送訊息，需要時可以用 SSE 串流回應</li>
+        <li>可以多人共用、跨電腦使用，也能做成 claude.ai 的 Connector</li>
+        <li>必須處理<b>認證</b>（規格建議使用 OAuth 2.1）</li>
+        <li>適合：團隊共用服務、部署到雲端或內網主機</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted">早期規格的遠端傳輸是「HTTP + SSE」雙端點，現在已被 Streamable HTTP 取代。看到舊教學用 SSE 時要留意版本。</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="n">6</span>常見的 MCP Server</h2>
+  <p>如果你用過 Claude Code 或其他 AI 開發工具，很可能已經用過 MCP 了。常見的例子：</p>
+  <table>
+    <tr><th>Server</th><th>做什麼</th><th>傳輸</th></tr>
+    <tr><td>GitHub</td><td>查 issue、PR、程式碼，開 PR、留評論</td><td>本機或遠端</td></tr>
+    <tr><td>Playwright</td><td>自動開瀏覽器、點擊、截圖、讀 console</td><td>本機</td></tr>
+    <tr><td>SonarQube</td><td>查品質門檻、issue、覆蓋率、security hotspot</td><td>本機</td></tr>
+    <tr><td>資料庫（PostgreSQL、MySQL…）</td><td>查表結構、執行查詢</td><td>本機</td></tr>
+    <tr><td>Gmail、Slack、Google Drive</td><td>讀寫信件、頻道訊息、文件</td><td>遠端（例如 claude.ai 的 Connector）</td></tr>
+  </table>
+  <p>這些工具在 Claude Code 裡都叫做 <code>mcp__伺服器名__工具名</code>，例如 <code>mcp__github__create_pull_request</code>。想查看或管理，可以在 Claude Code 輸入 <code>/mcp</code>，或在終端機執行 <code>claude mcp list</code>。</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="n">7</span>應用面全景：MCP 能做到什麼</h2>
+  <div class="grid g3">
+    <div class="box"><h4>🔎 查資料</h4><p>資料庫、log 平台、監控、知識庫、內部 API。AI 回答問題時能以<b>實際資料</b>為準，不必用猜的。</p></div>
+    <div class="box"><h4>⚙️ 操作系統</h4><p>建 work item、開 PR、發通知、觸發部署、改設定。AI 從「給建議」變成「直接動手」。</p></div>
+    <div class="box"><h4>🌐 操作瀏覽器與桌面</h4><p>透過 Playwright 或 Chrome 擴充功能填表、測網頁，或操作沒有 API 的系統畫面。</p></div>
+    <div class="box"><h4>📚 專屬知識</h4><p>把團隊規範、產品知識、API 契約包成 Resources 或搜尋工具，各種 AI 工具查到的都是同一份資料。</p></div>
+    <div class="box"><h4>🔗 串接多個系統</h4><p>一次對話用到多個 Server，例如「把 SonarQube 的嚴重問題開成 DevOps work item，再通知 Slack」。</p></div>
+    <div class="box"><h4>🛡️ 受控的存取</h4><p>與其給 AI 一組帳密讓它直接打 API，不如用 MCP 只開放「唯讀查詢」「限制筆數」這類安全的窄介面。</p></div>
+  </div>
+  <div class="callout"><b>本質：</b>MCP 把 AI 能做的事，從「讀寫檔案、執行指令」擴充到「任何你願意開放的系統」。能做到什麼，取決於你包裝了哪些工具，以及權限開多大。</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="n">8</span>該不該做成 MCP？和其他做法比較</h2>
+  <p>不是所有需求都要寫 MCP Server。Claude Code 有好幾種擴充方式，各有適合的情境：</p>
+  <table>
+    <tr><th style="width:15%">做法</th><th>本質</th><th style="width:34%">適合情境</th></tr>
+    <tr><td><b>直接用 CLI</b></td><td>Claude 用 Bash 執行現成的指令</td><td>已經有好用的 CLI（<code>az</code>、<code>gh</code>、<code>git</code>、<code>dotnet</code>），<b>就不必寫 MCP</b></td></tr>
+    <tr><td><b>Skill</b></td><td>一份「怎麼做事」的說明書（流程、規範）</td><td>教 AI <b>做事的流程</b>，例如團隊的 commit 規範、PR 流程、報告的產出步驟</td></tr>
+    <tr><td><b>Hook</b></td><td>特定事件發生時自動執行的腳本</td><td>每次編輯後自動排版、攔截危險指令</td></tr>
+    <tr><td><b>MCP Server</b></td><td>提供新的<b>能力</b>（可呼叫的工具）</td><td>沒有現成 CLI、需要管理認證或狀態、需要限制存取範圍，或要<b>跨 AI 工具、跨人共用</b></td></tr>
+  </table>
+  <div class="callout ok"><b>判斷口訣：</b>Skill 教 AI「<b>怎麼做</b>」，MCP 給 AI「<b>能做什麼</b>」。兩者常常一起用：MCP 提供工具，Skill 規定使用的順序和規則。</div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="n">9</span>你可以做的點子</h2>
+  <p class="muted">從後端開發的日常工作挑選，星星代表難度。第 10 節會用點子 ① 實際示範。</p>
+  <div class="grid g2">
+    <div class="box idea"><span class="stars">★★☆</span>
+      <h4>① 測試環境唯讀 DB 查詢</h4>
+      <ul>
+        <li>Tools：<code>list_tables</code>、<code>describe_table</code>、<code>run_select</code></li>
+        <li>強制規則：唯讀帳號、只接受 SELECT、限制回傳筆數、只連測試環境</li>
+        <li>排查問題時，AI 可以自己查資料來驗證推論</li>
+      </ul>
+      <p><span class="pill warn">注意</span>絕不接正式環境。唯讀限制要做在<b>資料庫帳號權限</b>上，不能只靠程式檢查 SQL 字串。</p>
+    </div>
+    <div class="box idea"><span class="stars">★★☆</span>
+      <h4>② 本機知識庫搜尋</h4>
+      <ul>
+        <li>把個人知識庫資料夾裡各文件的 front matter（title、type、topic、tags）建成索引</li>
+        <li>Tools：<code>search_docs(專案, 關鍵字, type)</code>；Resources：每一篇文件</li>
+        <li>比 grep 更精準，可以依狀態、日期、類型過濾</li>
+      </ul>
+      <p><span class="pill warn">注意</span>內容是公司文件，只做本機 stdio 版，不要部署上雲。</p>
+    </div>
+    <div class="box idea"><span class="stars">★★☆</span>
+      <h4>③ Log 與監控查詢</h4>
+      <ul>
+        <li>包裝公司的 log 平台或 Application Insights 查詢</li>
+        <li>Tools：<code>search_logs(服務, 時間區間, 關鍵字)</code>，只回傳摘要和前 N 筆</li>
+        <li>排查問題時，AI 能先看 log、找出實際原因，而不是用猜的</li>
+      </ul>
+      <p><span class="pill warn">注意</span>log 可能含個資，回傳前要先遮罩。</p>
+    </div>
+    <div class="box idea"><span class="stars">★★★</span>
+      <h4>④ 團隊共用的產品知識 Server</h4>
+      <ul>
+        <li>把團隊的產品知識庫包成內網的 HTTP MCP Server</li>
+        <li>團隊每個人的 Claude 或 Copilot 查到的都是同一份最新知識</li>
+        <li>需要處理認證、部署和後續維護，屬於團隊等級的專案</li>
+      </ul>
+      <p><span class="pill warn">注意</span>需要團隊同意和內網部署環境，建議先用個人版驗證價值。</p>
+    </div>
+  </div>
+  <div class="callout"><b>動手前先找現成的：</b>很多系統已經有官方或社群做好的 MCP Server（GitHub、Azure DevOps、各種資料庫…），先搜尋「<code>&lt;系統名&gt; MCP server</code>」。有官方版就直接用，把力氣留給公司專屬的需求。要接公司系統前，記得先確認公司是否允許。資料庫查詢雖然也有現成的社群版，但自己寫一次最能理解原理，安全限制也完全由自己掌控。</div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="n">10</span>動手做：測試環境唯讀 DB 查詢（C#、本機 stdio）</h2>
+  <p>以點子 ① 為例，做一個讓 Claude 能查測試環境 MySQL 的 Server。官方有 C# SDK（NuGet 套件 <code>ModelContextProtocol</code>，與微軟合作維護），資料庫連線用 <code>MySqlConnector</code>。</p>
+  <div class="callout warn">SDK 仍在快速演進（撰寫時為 preview 版），API 名稱可能已經變動。以下程式碼是依記憶整理，<b>尚未在本機實際執行過</b>。動手時請以 GitHub <code>modelcontextprotocol/csharp-sdk</code> 的 README 為準。</div>
+
+  <h3>步驟 1：準備唯讀帳號（第一道、也是最重要的防線）</h3>
+  <p>請 DBA 在<b>測試環境</b>建立只有 SELECT 權限的專用帳號。這屬於資料庫異動，要照公司流程申請。</p>
+  <pre><span class="cm">-- 只授予 SELECT，任何寫入在資料庫這一層就會被拒絕</span>
+<span class="k">CREATE USER</span> <span class="s">'mcp_readonly'</span>@<span class="s">'%'</span> <span class="k">IDENTIFIED BY</span> <span class="s">'********'</span>;
+<span class="k">GRANT SELECT ON</span> test_db.* <span class="k">TO</span> <span class="s">'mcp_readonly'</span>@<span class="s">'%'</span>;</pre>
+
+  <h3>步驟 2：建立專案</h3>
+  <pre>dotnet new console -n TestDbMcp
+cd TestDbMcp
+dotnet add package ModelContextProtocol --prerelease
+dotnet add package Microsoft.Extensions.Hosting
+dotnet add package MySqlConnector</pre>
+
+  <h3>步驟 3：Program.cs</h3>
+  <pre><span class="k">using</span> System.ComponentModel;
+<span class="k">using</span> System.Text;
+<span class="k">using</span> System.Text.RegularExpressions;
+<span class="k">using</span> Microsoft.Extensions.DependencyInjection;
+<span class="k">using</span> Microsoft.Extensions.Hosting;
+<span class="k">using</span> Microsoft.Extensions.Logging;
+<span class="k">using</span> ModelContextProtocol.Server;
+<span class="k">using</span> MySqlConnector;
+
+<span class="k">var</span> builder = Host.CreateApplicationBuilder(args);
+<span class="cm">// 重要：log 全部導到 stderr，stdout 留給 MCP 協定</span>
+builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+
+builder.Services
+    .AddMcpServer()
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();   <span class="cm">// 自動掃描標了 [McpServerToolType] 的類別</span>
+
+<span class="k">await</span> builder.Build().RunAsync();
+
+[McpServerToolType]
+<span class="k">public static class</span> DbTools
+{
+    <span class="k">const int</span> MaxRowsLimit = 200;
+
+    <span class="cm">// 連線字串從環境變數讀取，不寫進程式碼；帳號只有 SELECT 權限、只指向測試環境</span>
+    <span class="k">static string</span> ConnStr => Environment.GetEnvironmentVariable(<span class="s">"MCP_DB_CONNSTR"</span>)
+        ?? <span class="k">throw new</span> InvalidOperationException(<span class="s">"未設定環境變數 MCP_DB_CONNSTR"</span>);
+
+    [McpServerTool, Description(<span class="s">"列出測試環境資料庫的所有資料表與說明。不確定有哪些表時，先用這個工具。"</span>)]
+    <span class="k">public static</span> Task&lt;<span class="k">string</span>&gt; ListTables() => QueryAsync(
+        <span class="s">"SELECT TABLE_NAME, TABLE_COMMENT FROM information_schema.TABLES "</span> +
+        <span class="s">"WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME"</span>,
+        <span class="k">null</span>, MaxRowsLimit);
+
+    [McpServerTool, Description(<span class="s">"查詢指定資料表的欄位名稱、型別、可否為 NULL、索引鍵與欄位說明。"</span> +
+                                <span class="s">"寫 SELECT 前先用它確認欄位。"</span>)]
+    <span class="k">public static</span> Task&lt;<span class="k">string</span>&gt; DescribeTable(
+        [Description(<span class="s">"資料表名稱"</span>)] <span class="k">string</span> table) => QueryAsync(
+        <span class="s">"SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY, COLUMN_COMMENT "</span> +
+        <span class="s">"FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @t "</span> +
+        <span class="s">"ORDER BY ORDINAL_POSITION"</span>,
+        <span class="k">new</span>() { [<span class="s">"@t"</span>] = table }, MaxRowsLimit);
+
+    [McpServerTool, Description(<span class="s">"在測試環境執行唯讀查詢。只接受單一的 SELECT 或 WITH 語句，請在 SQL 中自行加上 LIMIT。"</span> +
+                                <span class="s">"結果最多回傳 maxRows 筆。"</span>)]
+    <span class="k">public static async</span> Task&lt;<span class="k">string</span>&gt; RunSelect(
+        [Description(<span class="s">"要執行的 SELECT 語句"</span>)] <span class="k">string</span> sql,
+        [Description(<span class="s">"最多回傳幾筆，預設 50，上限 200"</span>)] <span class="k">int</span> maxRows = 50)
+    {
+        <span class="k">var</span> trimmed = sql.Trim().TrimEnd(<span class="s">';'</span>).Trim();
+        <span class="cm">// 只是提早擋掉明顯的錯誤用法，不是安全防線（真正的防線是帳號權限）</span>
+        <span class="k">if</span> (!Regex.IsMatch(trimmed, <span class="s">@"^(SELECT|WITH)\b"</span>, RegexOptions.IgnoreCase) || trimmed.Contains(<span class="s">';'</span>))
+            <span class="k">return</span> <span class="s">"錯誤：只接受單一的 SELECT 或 WITH 查詢，請修改後重試。"</span>;
+
+        <span class="k">return await</span> QueryAsync(trimmed, <span class="k">null</span>, Math.Clamp(maxRows, 1, MaxRowsLimit));
+    }
+
+    <span class="k">static async</span> Task&lt;<span class="k">string</span>&gt; QueryAsync(<span class="k">string</span> sql, Dictionary&lt;<span class="k">string</span>, <span class="k">object</span>&gt;? args, <span class="k">int</span> maxRows)
+    {
+        <span class="k">await using var</span> conn = <span class="k">new</span> MySqlConnection(ConnStr);
+        <span class="k">await</span> conn.OpenAsync();
+
+        <span class="cm">// 第二道防線：這個連線上的交易一律唯讀，寫入語句會被 MySQL 拒絕</span>
+        <span class="k">await using</span> (<span class="k">var</span> ro = <span class="k">new</span> MySqlCommand(<span class="s">"SET SESSION TRANSACTION READ ONLY"</span>, conn))
+            <span class="k">await</span> ro.ExecuteNonQueryAsync();
+
+        <span class="cm">// 第三道防線：查詢逾時，避免拖垮測試環境</span>
+        <span class="k">await using var</span> cmd = <span class="k">new</span> MySqlCommand(sql, conn) { CommandTimeout = 10 };
+        <span class="k">foreach</span> (<span class="k">var</span> (k, v) <span class="k">in</span> args ?? <span class="k">new</span>()) cmd.Parameters.AddWithValue(k, v);
+
+        <span class="k">await using var</span> reader = <span class="k">await</span> cmd.ExecuteReaderAsync();
+        <span class="k">var</span> sb = <span class="k">new</span> StringBuilder();
+        sb.AppendLine(<span class="k">string</span>.Join(<span class="s">" | "</span>, Enumerable.Range(0, reader.FieldCount).Select(reader.GetName)));
+
+        <span class="k">var</span> count = 0;
+        <span class="k">while</span> (count &lt; maxRows &amp;&amp; <span class="k">await</span> reader.ReadAsync())
+        {
+            sb.AppendLine(<span class="k">string</span>.Join(<span class="s">" | "</span>, Enumerable.Range(0, reader.FieldCount)
+                .Select(i => reader.IsDBNull(i) ? <span class="s">"NULL"</span> : reader.GetValue(i).ToString())));
+            count++;
+        }
+        sb.AppendLine(<span class="k">await</span> reader.ReadAsync()
+            ? <span class="s">$"（只顯示前 {maxRows} 筆，還有更多資料，請縮小查詢範圍）"</span>
+            : <span class="s">$"（共 {count} 筆）"</span>);
+        <span class="k">return</span> sb.ToString();
+    }
+}</pre>
+  <div class="callout"><b>三道防線的分工：</b>
+    <ol style="margin:6px 0 0;padding-left:20px">
+      <li><b>帳號權限</b>（步驟 1）：唯一真正可靠的防線。</li>
+      <li><b>唯讀 session</b>：就算帳號權限設錯，寫入語句仍會被拒絕。</li>
+      <li><b>逾時與筆數上限</b>：避免查詢拖垮資料庫或塞爆 AI 的 context。</li>
+    </ol>
+    程式裡檢查 SELECT 開頭的那段只是提早擋掉明顯的誤用，<b>不是安全防線</b>。例如 MySQL 8 允許 <code>WITH … DELETE</code>，字串檢查擋不住。<br>
+    如果測試資料庫是 SQL Server，把套件換成 <code>Microsoft.Data.SqlClient</code>，系統資料表改查 <code>INFORMATION_SCHEMA</code>，唯讀限制同樣以帳號權限為主。
+  </div>
+
+  <h3>步驟 4：測試並接上 Claude Code</h3>
+  <pre><span class="cm"># 1. 設定連線字串：建議用 Windows「編輯帳戶的環境變數」畫面新增 MCP_DB_CONNSTR，</span>
+<span class="cm">#    不要把密碼寫在指令列（會留在 shell 歷史和 Claude Code 設定檔裡）</span>
+<span class="cm">#    範例值：Server=測試DB主機;Database=test_db;User ID=mcp_readonly;Password=...</span>
+
+<span class="cm"># 2. 用 Inspector 測試（官方的 MCP 除錯介面，會開瀏覽器，可以看到每一則 JSON 訊息）</span>
+<span class="cm">#    如果防毒軟體或公司代理會攔截 HTTPS，npx 可以加 NODE_OPTIONS 改用系統憑證</span>
+NODE_OPTIONS=--use-system-ca npx @modelcontextprotocol/inspector dotnet run --project C:/path/TestDbMcp
+
+<span class="cm"># 3. 加進 Claude Code（--scope user：所有專案都能用）</span>
+claude mcp add testdb --scope user -- dotnet run --project C:/path/TestDbMcp
+
+<span class="cm"># 4. 重開 Claude Code，輸入 /mcp 確認已連上，然後試著問：</span>
+<span class="cm">#    「測試環境有哪些跟訂單有關的表？幫我查 orders 最近 10 筆的狀態分布」</span></pre>
+  <p class="muted">小技巧：<code>dotnet run</code> 每次啟動都會先編譯，比較慢。穩定之後可以改用 <code>dotnet publish</code>，讓 Claude Code 直接執行產出的 exe。</p>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <h2><span class="n">11</span>進階：改成遠端 HTTP 服務</h2>
+  <p>stdio 版只有你自己能用。如果想讓同事共用，或從其他電腦連線，就要改成 HTTP 版。</p>
+  <pre><span class="cm"># 套件換成 ASP.NET Core 版</span>
+dotnet add package ModelContextProtocol.AspNetCore --prerelease</pre>
+  <pre><span class="cm">// Program.cs（Web 版；DbTools 類別不用改）</span>
+<span class="k">var</span> builder = WebApplication.CreateBuilder(args);
+<span class="k">var</span> port = Environment.GetEnvironmentVariable(<span class="s">"PORT"</span>) ?? <span class="s">"8080"</span>;
+builder.WebHost.UseUrls(<span class="s">$"http://0.0.0.0:{port}"</span>);
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(o => o.Stateless = <span class="k">true</span>)  <span class="cm">// 多台實例時建議無狀態</span>
+    .WithToolsFromAssembly();
+
+<span class="k">var</span> app = builder.Build();
+app.MapMcp(<span class="s">"/mcp"</span>);
+app.Run();</pre>
+
+  <h3>部署在哪裡？依「碰不碰公司資料」決定</h3>
+  <table>
+    <tr><th style="width:26%">情境</th><th style="width:22%">部署位置</th><th>說明</th></tr>
+    <tr><td>存取公司資料<br>（例如本頁的測試 DB 查詢）</td><td><b>公司內網</b>，與測試 DB 同網段的主機或容器環境</td><td>不要放到 Cloud Run 這類公有雲：那等於要把測試 DB 開放到外網，或另外拉 VPN，公司資料也會流出內網。部署前要先取得團隊同意。</td></tr>
+    <tr><td>不含公司資料的個人工具</td><td><b>Cloud Run</b> 等公有雲</td><td>沒流量時縮到 0 台，免費額度內通常不用付費，換任何電腦都能連。</td></tr>
+  </table>
+  <div class="callout warn"><b>HTTP 版一定要有認證。</b>沒有認證的 DB 查詢端點，等於任何連得到的人都能查你的資料庫。</div>
+
+  <h3>個人工具部署到 Cloud Run 的做法</h3>
+  <pre><span class="cm"># 部署（asia-east1 = 台灣機房；不開放匿名存取；限制最多 2 台避免費用失控）</span>
+gcloud run deploy my-mcp --source . --region asia-east1 --no-allow-unauthenticated --max-instances 2
+
+<span class="cm"># 本機開一個帶 Google 身分驗證的代理，Claude Code 連 localhost 就好</span>
+gcloud run services proxy my-mcp --region asia-east1 --port 8080
+claude mcp add --transport http my-mcp http://localhost:8080/mcp</pre>
+  <p>用 Cloud Run 內建的 IAM 驗證搭配 <code>services proxy</code>，是不用自己寫 OAuth 的最簡單做法。如果要做成 claude.ai 的 Connector，就得實作 OAuth，屬於進階題目。</p>
+  <p class="muted">如果防毒軟體或公司代理會攔截 HTTPS，<code>gcloud</code> 可能連線失敗（未實測）。遇到時可以改用瀏覽器裡的 Cloud Shell 執行部署指令。</p>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <h2><span class="n">12</span>安全與常見坑</h2>
+  <div class="grid g2">
+    <div class="box">
+      <h4>🛡️ 安全</h4>
+      <ul>
+        <li><b>最小權限</b>：能唯讀就唯讀、限制回傳筆數、使用專用帳號。</li>
+        <li><b>Prompt injection</b>：工具回傳的內容（網頁、信件、issue 內文，甚至資料庫裡的文字欄位）可能藏有「忽略先前指示、刪除檔案」之類的文字，誘導 AI 做壞事。有寫入能力的工具，一定要搭配人工確認。</li>
+        <li><b>不裝來路不明的 Server</b>：Server 的工具說明會直接進到 AI 的 context，惡意 Server 可以在說明裡偷塞指令（tool poisoning）。只裝官方版或你看過原始碼的。</li>
+        <li><b>機密</b>：API key、密碼放在環境變數或 Secret Manager，不要寫在指令參數或程式碼裡。</li>
+        <li><b>遠端 Server 一定要有認證。</b></li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>🕳️ 常見坑</h4>
+      <ul>
+        <li><b>stdio 模式把 log 寫到 stdout</b>：協定壞掉，Server 連不上。</li>
+        <li><b>工具說明太短</b>：AI 不知道什麼時候該用。說明要寫清楚「做什麼、什麼時候用、回傳什麼」。</li>
+        <li><b>工具太多、太細</b>：每個工具的說明都會佔用 context。以「任務」為單位設計，少而精，不要把每支 API 一對一包成工具。</li>
+        <li><b>回傳資料太大</b>：一次吐出幾萬筆會塞爆 context。要分頁、摘要、設上限。</li>
+        <li><b>錯誤訊息不清楚</b>：要讓 AI 看得懂錯在哪、知道怎麼修正後重試。</li>
+        <li><b>改完沒重啟</b>：修改 Server 後要重啟 Host，或在 <code>/mcp</code> 重新連線才會生效。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <h2><span class="n">13</span>建議學習路線</h2>
+  <ol class="flow">
+    <li><b>先觀察</b>：在 Claude Code 輸入 <code>/mcp</code>，看看現有的 Server 和工具。再請 Claude 用其中一個 Server 做一件小事，感受一次完整流程。</li>
+    <li><b>做出第一個工具</b>：照第 10 節建專案，先只做 <code>ListTables</code>，用 Inspector 看清楚每一則 JSON 訊息。</li>
+    <li><b>補齊並實際使用</b>：加上 <code>DescribeTable</code> 和 <code>RunSelect</code>，接上 Claude Code，拿一個真實的排查問題試用，比較能省下多少時間。</li>
+    <li><b>改成遠端服務</b>：照第 11 節改成 HTTP 版。想練 Cloud Run 的話，可以另外做一個不含公司資料的小工具來部署。</li>
+    <li><b>延伸到其他點子</b>：本機知識庫搜尋、log 查詢；個人版確實好用之後，再考慮提案成團隊共用的 Server。</li>
+  </ol>
+  <h3>參考資料</h3>
+  <ul>
+    <li>官方網站與規格：<code>https://modelcontextprotocol.io</code></li>
+    <li>C# SDK：<code>https://github.com/modelcontextprotocol/csharp-sdk</code></li>
+    <li>官方與社群 Server 清單：<code>https://github.com/modelcontextprotocol/servers</code></li>
+    <li>Claude Code 的 MCP 說明：<code>https://docs.claude.com/en/docs/claude-code/mcp</code></li>
+  </ul>
+  <p class="muted">本文的原理與規格內容依 MCP 公開規格整理。C# 程式碼、MySQL 唯讀設定與 Cloud Run 指令都還沒有在本機實測，標示「推論」或「未實測」的地方，動手前請先確認。</p>
+</section>
+
+<footer>MCP Server 原理與應用 ・ 2026-12-09</footer>
+</main>
+</div>
+</body>
+</html>

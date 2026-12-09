@@ -133,6 +133,20 @@
       ]
     },
     {
+      "id": "ai",
+      "name": "AI",
+      "subtitle": "AI 工具、協定與開發實作",
+      "icon": "🤖",
+      "color": "#0e9aa7",
+      "public": true,
+      "sources": [
+        {
+          "type": "files",
+          "dir": "AI"
+        }
+      ]
+    },
+    {
       "id": "travel",
       "name": "Travel",
       "subtitle": "旅遊行程規劃",

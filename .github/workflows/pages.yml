@@ -41,6 +41,7 @@ jobs:
           cp -r Stock _site/
           cp -r Lab _site/
           cp -r Career _site/
+          cp -r AI _site/
 
       - uses: actions/configure-pages@v6
 
