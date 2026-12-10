@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="從 CLI 跟 Claude 的關係出發，理解 Agent Loop 與技術架構分層、Claude Code 團隊化功能（CLAUDE.md、Skills、Subagents、Hooks、MCP），延伸到團隊專屬 CLI 設計、四大應用場景與安全治理；附迷你 Agent 實作、學習 Checklist 與自我檢測。">
+<title>Claude Code × CLI × AI Agent 學習手冊</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1f2433; --muted:#626b80; --line:#e3e6ef;
+    --primary:#4f46e5; --primary-soft:#eef0ff; --accent:#0e9f6e; --accent-soft:#e7f8f1;
+    --warn:#c2410c; --warn-soft:#fff3eb; --code:#1e2130;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15.5px}
+  a{color:var(--primary);text-decoration:none}
+  code{font-family:Consolas,"Cascadia Code",monospace;background:#eef0f6;padding:1px 6px;border-radius:4px;font-size:.92em}
+  pre{background:var(--code);color:#e6e8f0;padding:16px 18px;border-radius:10px;overflow:auto;font-size:13.5px;line-height:1.6;margin:12px 0}
+  pre code{background:none;padding:0;color:inherit}
+  pre .c{color:#8b93ad}
+
+  /* layout */
+  .layout{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+  nav.side{position:sticky;top:0;height:100vh;overflow:auto;background:#151a2d;color:#c9cee0;padding:22px 16px}
+  nav.side h2{font-size:15px;color:#fff;margin:0 0 4px}
+  nav.side .sub{font-size:12px;color:#8d94ad;margin-bottom:16px}
+  nav.side a{display:flex;gap:8px;align-items:center;color:#c9cee0;padding:7px 10px;border-radius:8px;font-size:14px}
+  nav.side a:hover,nav.side a.active{background:#262d47;color:#fff}
+  nav.side .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#2c3452;font-size:12px;flex:none}
+  nav.side .grp{font-size:11px;letter-spacing:.08em;color:#6f7896;margin:14px 10px 4px}
+  .progress{margin:14px 4px 18px;font-size:12px;color:#8d94ad}
+  .bar{height:6px;background:#2c3452;border-radius:99px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#818cf8,#34d399);transition:width .3s}
+
+  main{padding:36px 48px 80px;max-width:1080px}
+  header.hero{background:linear-gradient(135deg,#4f46e5,#7c3aed 60%,#0e9f6e);color:#fff;border-radius:18px;padding:34px 36px;margin-bottom:28px}
+  header.hero h1{margin:0 0 8px;font-size:28px}
+  header.hero p{margin:0;opacity:.92}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{background:rgba(255,255,255,.18);padding:3px 12px;border-radius:99px;font-size:13px}
+
+  section.mod{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:24px;scroll-margin-top:16px}
+  .mod-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .mod-head .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+  .t-know{background:var(--primary-soft);color:var(--primary)}
+  .t-app{background:var(--accent-soft);color:var(--accent)}
+  .t-do{background:var(--warn-soft);color:var(--warn)}
+  section.mod h2{margin:0;font-size:22px}
+  section.mod h3{font-size:17px;margin:22px 0 8px;padding-left:10px;border-left:4px solid var(--primary)}
+  .goal{background:#f8f9fd;border:1px dashed #cfd4e6;border-radius:10px;padding:10px 16px;margin:12px 0 4px;font-size:14px;color:var(--muted)}
+  .goal b{color:var(--ink)}
+  .done-toggle{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer;user-select:none}
+  .done-toggle input{width:16px;height:16px;accent-color:var(--accent)}
+
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff}
+  .card h4{margin:0 0 6px;font-size:15.5px}
+  .card p,.card ul{margin:0;font-size:14px;color:var(--muted)}
+  .card ul{padding-left:18px}
+  .card .icon{font-size:22px;margin-bottom:4px}
+
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#f3f4fa;font-weight:700}
+
+  .key{background:var(--primary-soft);border-left:4px solid var(--primary);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .tip{background:var(--accent-soft);border-left:4px solid var(--accent);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .warn{background:var(--warn-soft);border-left:4px solid var(--warn);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+
+  /* agent loop */
+  .loop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+  .loop .step{background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;text-align:center;min-width:110px}
+  .loop .step small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+  .loop .arrow{color:#9aa3bd;font-size:20px}
+  .loop .back{flex-basis:100%;text-align:center;color:var(--primary);font-size:13px;border-top:2px dashed #c7cbf5;padding-top:6px;margin-top:4px}
+
+  /* layers */
+  .layers{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+  .layer{display:grid;grid-template-columns:200px 1fr;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  .layer .n{padding:10px 14px;color:#fff;font-weight:700;font-size:14px}
+  .layer .d{padding:10px 14px;font-size:14px;color:var(--muted);background:#fff}
+  .layer-down{text-align:center;color:#9aa3bd;font-size:13px;line-height:1}
+
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .vs .card.old{border-top:4px solid #9aa3bd}
+  .vs .card.new{border-top:4px solid var(--accent)}
+
+  .tree{font-family:Consolas,monospace;font-size:13.5px;background:#f8f9fd;border:1px solid var(--line);border-radius:10px;padding:14px 18px;white-space:pre;overflow:auto;line-height:1.55}
+  .tree .hl{color:var(--primary);font-weight:700}
+
+  /* roadmap */
+  .road{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}
+  .stage{border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;background:#fff}
+  .stage .lv{font-size:12px;font-weight:700;color:var(--primary)}
+  .stage h4{margin:2px 0 8px;font-size:15px}
+  .stage label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--muted);margin:5px 0;cursor:pointer}
+  .stage input{margin-top:5px;accent-color:var(--accent)}
+  .stage label.checked span{text-decoration:line-through;color:#a4abbf}
+
+  /* quiz */
+  details.q{border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:8px 0;background:#fff}
+  details.q summary{cursor:pointer;font-weight:700;font-size:14.5px}
+  details.q[open]{border-color:var(--primary)}
+  details.q .a{margin-top:8px;font-size:14px;color:var(--muted)}
+
+  .choice{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .choice .card.rec{border:2px solid var(--accent)}
+  .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:4px}
+  .badge.p{background:var(--primary-soft);color:var(--primary)}
+  .badge.w{background:var(--warn-soft);color:var(--warn)}
+
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr} nav.side{position:static;height:auto}
+    main{padding:20px}
+    .g3,.g4,.road,.choice{grid-template-columns:1fr 1fr}
+  }
+  @media print{
+    *{print-color-adjust:exact !important;-webkit-print-color-adjust:exact !important}
+    nav.side{display:none} .layout{grid-template-columns:1fr} main{padding:0;max-width:none}
+    section.mod{break-inside:avoid-page} details.q{break-inside:avoid}
+    details.q .a{display:block}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side" id="toc">
+  <h2>🧭 學習地圖</h2>
+  <div class="sub">Claude Code × CLI × AI Agent</div>
+  <div class="progress">學習進度 <span id="pct">0%</span><div class="bar"><i id="pbar"></i></div></div>
+
+  <div class="grp">知識面向</div>
+  <a href="#m1"><span class="num">1</span>CLI 與 Claude 的關係</a>
+  <a href="#m2"><span class="num">2</span>核心原理：Agent Loop</a>
+  <a href="#m3"><span class="num">3</span>技術架構分層</a>
+  <a href="#m4"><span class="num">4</span>Claude Code 團隊化功能</a>
+
+  <div class="grp">應用面向</div>
+  <a href="#m5"><span class="num">5</span>團隊專屬 CLI 設計</a>
+  <a href="#m6"><span class="num">6</span>四大優先應用場景</a>
+  <a href="#m7"><span class="num">7</span>安全與治理</a>
+
+  <div class="grp">實作與複習</div>
+  <a href="#m8"><span class="num">8</span>動手做迷你 Agent</a>
+  <a href="#m9"><span class="num">9</span>學習路徑 Checklist</a>
+  <a href="#m10"><span class="num">10</span>自我檢測</a>
+  <a href="#m11"><span class="num">11</span>名詞速查</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>Claude Code × CLI × AI Agent 學習手冊</h1>
+  <p>從「CLI 跟 Claude 有什麼關係」出發，理解 AI Agent 的運作原理，再延伸到「團隊如何用一套 CLI 統一 AI 開發流程」。</p>
+  <div class="chips">
+    <span class="chip">📘 知識：4 個模組</span>
+    <span class="chip">🛠 應用：3 個模組</span>
+    <span class="chip">🧪 實作與複習：4 個模組</span>
+    <span class="chip">✅ 勾選進度會保存在本機瀏覽器</span>
+  </div>
+</header>
+
+<!-- ===================== M1 ===================== -->
+<section class="mod" id="m1">
+  <div class="mod-head"><span class="tag t-know">知識</span><h2>1. CLI 與 Claude 的關係</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m1">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>分清楚 Claude App、Claude Code、CLI 三者的角色，知道 CLI 為什麼成為 AI Agent 的操作入口。</div>
+
+  <h3>一句話說清楚</h3>
+  <div class="grid g3">
+    <div class="card"><div class="icon">💬</div><h4>Claude App</h4><p>你透過<b>聊天介面</b>與 AI 溝通：問答、分析、產生程式碼，但執行要靠你自己。</p></div>
+    <div class="card"><div class="icon">🤖</div><h4>Claude Code</h4><p>Claude <b>進入你的開發環境</b>，直接讀專案、改程式、跑指令、執行測試。</p></div>
+    <div class="card"><div class="icon">⌨️</div><h4>CLI</h4><p>Claude Code 與電腦、開發工具互動的<b>操作入口</b>。不只給人下指令，也是 AI 操作電腦的介面。</p></div>
+  </div>
+
+  <h3>Claude App vs Claude Code</h3>
+  <table>
+    <tr><th style="width:22%">面向</th><th>Claude App</th><th>Claude Code</th></tr>
+    <tr><td>互動方式</td><td>聊天視窗</td><td>Terminal、Desktop、IDE、Web 都能使用</td></tr>
+    <tr><td>看得到的範圍</td><td>你上傳或貼上的內容</td><td>整個專案目錄</td></tr>
+    <tr><td>能做的事</td><td>問答與分析、上傳檔案、產生程式碼</td><td>讀整個專案、修改程式碼、執行 Terminal 指令、跑測試、協助 Git 操作</td></tr>
+    <tr><td>程式碼落地</td><td>人工複製貼上</td><td>直接寫進檔案（依權限設定，可要求先確認）</td></tr>
+  </table>
+  <div class="key">💡 兩者<b>不是不同的 AI</b>，而是不同的使用介面與工作方式。</div>
+
+  <h3>實際操作長什麼樣子</h3>
+<pre><code>cd my-project     <span class="c"># 進入專案</span>
+claude            <span class="c"># 啟動 Claude Code</span>
+
+<span class="c"># 接著用自然語言下需求：</span>
+幫我分析目前專案的架構，找出 API、資料庫以及前後端的關係。
+先不要修改任何程式碼。</code></pre>
+  <p>Claude Code 會：掃描專案檔案 → 閱讀程式碼 → 分析檔案之間的依賴 → 整理系統架構 → 回覆分析結果。<br>這些都是透過<b>工具</b>完成，而不是單純回答聊天訊息。</p>
+  <div class="tip">🎯 <b>應用練習：</b>挑一個你熟悉的 repo，請 Claude Code 只做「唯讀分析」，再對照你自己的理解，看它漏了什麼、多猜了什麼。</div>
+</section>
+
+<!-- ===================== M2 ===================== -->
+<section class="mod" id="m2">
+  <div class="mod-head"><span class="tag t-know">知識</span><h2>2. 核心原理：Agent Loop（代理執行循環）</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m2">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>理解「CLI 只是執行入口，真正讓 Claude Code 強大的是背後的 Agent Loop」。懂這個，就有能力自己做出類似的 Agent。</div>
+
+  <h3>傳統 AI vs AI Agent</h3>
+  <div class="vs">
+    <div class="card old"><h4>傳統 AI（人在迴圈裡跑腿）</h4>
+<pre><code>你：幫我寫一個登入 API
+AI：提供程式碼
+你：複製程式碼
+你：貼到 IDE
+你：執行測試
+你：回報錯誤
+...（重複）</code></pre></div>
+    <div class="card new"><h4>AI Agent（AI 自己跑迴圈）</h4>
+<pre><code>你：幫我完成登入 API
+AI Agent：
+  ├── 查看專案
+  ├── 建立 API
+  ├── 修改資料庫相關程式
+  ├── 安裝套件
+  ├── 執行測試
+  ├── 分析錯誤
+  └── 修正問題</code></pre></div>
+  </div>
+
+  <h3>Agent Loop 的六個步驟</h3>
+  <div class="loop">
+    <div class="step">① 接收需求<small>自然語言</small></div><span class="arrow">→</span>
+    <div class="step">② 呼叫 LLM<small>理解＋規劃</small></div><span class="arrow">→</span>
+    <div class="step">③ 決定工具<small>要做什麼</small></div><span class="arrow">→</span>
+    <div class="step">④ 執行工具<small>CLI / MCP / API</small></div><span class="arrow">→</span>
+    <div class="step">⑤ 回傳結果<small>給 LLM</small></div><span class="arrow">→</span>
+    <div class="step">⑥ 決定下一步<small>繼續或結束</small></div>
+    <div class="back">↺ 沒完成就回到 ②，直到任務完成或需要人確認</div>
+  </div>
+  <div class="key">💡 關鍵差別：<b>「執行結果會回饋給 AI」</b>。傳統 AI 只產生一次答案；Agent 會看結果、修正、再行動。</div>
+  <div class="tip">🎯 <b>應用練習：</b>下次用 Claude Code 時，留意它每一步「呼叫了什麼工具、看到什麼結果、因此決定做什麼」，把一次任務畫成上面這個循環。</div>
+</section>
+
+<!-- ===================== M3 ===================== -->
+<section class="mod" id="m3">
+  <div class="mod-head"><span class="tag t-know">知識</span><h2>3. 技術架構分層</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m3">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>能說出一個需求從「使用者一句話」到「實際改動系統」會經過哪幾層，每層負責什麼。</div>
+
+  <div class="layers">
+    <div class="layer"><div class="n" style="background:#4f46e5">使用者</div><div class="d">用自然語言提出需求</div></div>
+    <div class="layer-down">▼</div>
+    <div class="layer"><div class="n" style="background:#6d28d9">AI Agent（Claude）</div><div class="d">理解需求、規劃工作、決定使用什麼工具</div></div>
+    <div class="layer-down">▼</div>
+    <div class="layer"><div class="n" style="background:#0369a1">CLI</div><div class="d">執行指令（檔案、Git、建置、測試）</div></div>
+    <div class="layer"><div class="n" style="background:#0e7490">MCP</div><div class="d">連接外部工具（GitHub、資料庫、其他服務）</div></div>
+    <div class="layer"><div class="n" style="background:#0f766e">API</div><div class="d">連接服務</div></div>
+    <div class="layer-down">▼</div>
+    <div class="layer"><div class="n" style="background:#374151">實際執行環境</div><div class="d">檔案系統、Git、資料庫、雲端服務</div></div>
+  </div>
+  <div class="key">💡 CLI、MCP、API 是同一層的三種「手」：CLI 操作本機、MCP 用標準協定接外部工具、API 直接呼叫服務。</div>
+</section>
+
+<!-- ===================== M4 ===================== -->
+<section class="mod" id="m4">
+  <div class="mod-head"><span class="tag t-know">知識</span><h2>4. Claude Code 團隊化功能</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m4">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>知道 Claude Code 內建哪些機制可以把「個人用法」變成「團隊標準」，不一定要全部自己開發。</div>
+
+  <div class="grid g3">
+    <div class="card"><div class="icon">📜</div><h4>CLAUDE.md</h4><p><b>統一開發規範</b>。每次對話自動載入，寫專案慣例、架構說明、禁止事項。</p></div>
+    <div class="card"><div class="icon">🧩</div><h4>Skills</h4><p><b>共用工作流程</b>。把「Bug 分析」「發版」等步驟包成可重複呼叫的流程。</p></div>
+    <div class="card"><div class="icon">👥</div><h4>Subagents</h4><p><b>專業任務分工</b>。例如前端、後端、資安審查各自一個角色。</p></div>
+    <div class="card"><div class="icon">🪝</div><h4>Hooks</h4><p><b>自動檢查與品質控管</b>。在特定時機（如工具執行前後）自動跑指令。</p></div>
+    <div class="card"><div class="icon">🔌</div><h4>MCP</h4><p><b>串接外部系統</b>。GitHub、資料庫、專案管理工具等。</p></div>
+    <div class="card"><div class="icon">⚙️</div><h4>settings.json</h4><p><b>權限與設定</b>。哪些指令可自動執行、哪些需人工確認。</p></div>
+  </div>
+
+  <h3>團隊 repo 的設定結構範例</h3>
+<div class="tree">project/
+├── <span class="hl">CLAUDE.md</span>                    ← 團隊開發規範
+├── <span class="hl">.claude/</span>
+│   ├── skills/
+│   │   ├── bug-analysis/          ← 共用工作流程
+│   │   ├── api-review/
+│   │   └── release/
+│   ├── agents/
+│   │   ├── frontend-reviewer.md   ← 專業分工角色
+│   │   ├── backend-reviewer.md
+│   │   └── security-reviewer.md
+│   └── settings.json              ← 權限、Hooks
+└── src/</div>
+  <div class="key">💡 這些設定<b>放進 Git Repository</b>，團隊成員 clone 下來就取得相同的規範與工作流程。</div>
+  <div class="tip">🎯 <b>應用練習：</b>盤點你手上 repo 的團隊慣例（命名、錯誤處理、commit 格式），先寫成一份 CLAUDE.md 草稿 — 這是成本最低的團隊標準化起點。</div>
+</section>
+
+<!-- ===================== M5 ===================== -->
+<section class="mod" id="m5">
+  <div class="mod-head"><span class="tag t-app">應用</span><h2>5. 團隊專屬 CLI 設計（Smart RD CLI 構想）</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m5">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>理解「團隊共用 CLI」的兩層意義，並能評估要往哪個方向發展。</div>
+
+  <h3>兩件事要先分清楚</h3>
+  <div class="grid g2">
+    <div class="card"><h4>① 團隊共用一套 CLI 工具</h4><p>所有 RD 使用相同的指令、規範與工作流程。</p></div>
+    <div class="card"><h4>② 團隊共用一個 AI 開發入口</h4><p>每個 RD 都能透過這個 CLI 呼叫 AI，執行團隊定義好的工作。</p></div>
+  </div>
+  <p>建議兩者結合：做成<b>團隊專屬 CLI</b>，同時是工具入口也是 AI 入口。</p>
+
+  <h3>指令設計範例</h3>
+  <table>
+    <tr><th style="width:30%">指令</th><th style="width:15%">類別</th><th>功能</th></tr>
+    <tr><td><code>smart help</code></td><td>—</td><td>列出所有指令</td></tr>
+    <tr><td><code>smart project list / info</code></td><td>project</td><td>專案資訊、架構</td></tr>
+    <tr><td><code>smart bug analyze &lt;id&gt;</code></td><td>bug</td><td>協助分析問題</td></tr>
+    <tr><td><code>smart api generate</code></td><td>api</td><td>API 文件、程式產生</td></tr>
+    <tr><td><code>smart code review</code></td><td>code</td><td>程式碼檢查</td></tr>
+    <tr><td><code>smart deploy staging</code></td><td>deploy</td><td>部署流程</td></tr>
+  </table>
+
+  <h3>案例：<code>smart bug analyze BUG-1024</code> 背後做了什麼</h3>
+  <div class="loop">
+    <div class="step">取得 Bug 資訊</div><span class="arrow">→</span>
+    <div class="step">取得對應程式碼</div><span class="arrow">→</span>
+    <div class="step">讀取團隊規範</div><span class="arrow">→</span>
+    <div class="step">呼叫 Claude</div><span class="arrow">→</span>
+    <div class="step">分析可能原因</div><span class="arrow">→</span>
+    <div class="step">產生分析報告</div>
+  </div>
+  <div class="key">💡 這時 CLI 不再只是指令集，而是<b>團隊的開發工作入口</b>。</div>
+
+  <h3>團隊架構</h3>
+  <div class="layers">
+    <div class="layer"><div class="n" style="background:#4f46e5">RD 團隊成員</div><div class="d">前端 / 後端 / 全端 / 測試</div></div>
+    <div class="layer"><div class="n" style="background:#6d28d9">Smart RD CLI</div><div class="d">統一指令入口</div></div>
+    <div class="layer"><div class="n" style="background:#7c3aed">團隊規範</div><div class="d">開發規範、API 規範、Git 規範</div></div>
+    <div class="layer"><div class="n" style="background:#0369a1">AI Agent</div><div class="d">Claude、程式分析、Code Review</div></div>
+    <div class="layer"><div class="n" style="background:#0e7490">工具整合</div><div class="d">Git、Jira、資料庫、API</div></div>
+    <div class="layer"><div class="n" style="background:#0f766e">團隊服務</div><div class="d">權限、紀錄、設定管理</div></div>
+    <div class="layer"><div class="n" style="background:#374151">RD 專案與雲端環境</div><div class="d">Git Repository / CI/CD / Cloud / Database</div></div>
+  </div>
+
+  <h3>方向選擇（待決定）</h3>
+  <div class="choice">
+    <div class="card"><h4>A. 團隊 AI 助手</h4><p>整合 Claude，協助 RD 日常工作。<br><b>優點：</b>上手快、見效快<br><b>代價：</b>不處理部署、測試等流程統一</p></div>
+    <div class="card"><h4>B. 團隊開發工具</h4><p>統一 Git、API、部署、測試指令。<br><b>優點：</b>流程一致、好稽核<br><b>代價：</b>AI 能力要另外接</p></div>
+    <div class="card rec"><h4>C. RD 平台 <span class="badge">原對話建議</span></h4><p>整合 AI、開發工具、專案管理，以 CLI 為統一入口。<br><b>優點：</b>換 AI 供應商不必重建工作流程<br><b>代價：</b>開發與維護成本最高</p></div>
+  </div>
+  <table>
+    <tr><th style="width:22%">待決定項目</th><th>選項</th></tr>
+    <tr><td>使用範圍</td><td>整個 RD 團隊 ／ 先從後端團隊開始 ／ 先由自己開發驗證</td></tr>
+    <tr><td>AI 技術選擇</td><td>以 Claude Code 為核心 ／ 支援 Claude、OpenAI 等多模型 ／ 自己串 LLM API 開發 Agent</td></tr>
+  </table>
+  <div class="tip">🎯 <b>落地建議：</b>不一定要從零寫 CLI。先用 Claude Code 的 CLAUDE.md + Skills 實現 2～3 個流程，驗證團隊真的會用，再決定是否包成獨立 CLI。</div>
+</section>
+
+<!-- ===================== M6 ===================== -->
+<section class="mod" id="m6">
+  <div class="mod-head"><span class="tag t-app">應用</span><h2>6. 四大優先應用場景</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m6">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>知道哪些 RD 日常工作最適合先交給 AI Agent，以及每個場景的輸入與產出。</div>
+
+  <div class="grid g2">
+    <div class="card"><div class="icon">🐞</div><h4>Bug 分析助手</h4>
+      <ul><li><b>輸入：</b>問題描述、Bug 單號</li><li><b>產出：</b>可能原因、相關程式位置、排查方向</li><li><b>可用機制：</b>Skill + MCP（接工單系統）</li></ul></div>
+    <div class="card"><div class="icon">📑</div><h4>API 文件助手</h4>
+      <ul><li><b>輸入：</b>程式碼</li><li><b>產出：</b>API 文件、參數說明、測試案例</li><li><b>可用機制：</b>Skill</li></ul></div>
+    <div class="card"><div class="icon">🔍</div><h4>Code Review 助手</h4>
+      <ul><li><b>輸入：</b>變更內容（diff / PR）</li><li><b>產出：</b>命名、錯誤處理、安全性等檢查結果</li><li><b>可用機制：</b>Subagents（前端／後端／資安角色）</li></ul></div>
+    <div class="card"><div class="icon">📝</div><h4>變更紀錄助手</h4>
+      <ul><li><b>輸入：</b>commit / PR 紀錄</li><li><b>產出：</b>修改內容、變更原因、影響範圍、測試紀錄</li><li><b>可用機制：</b>Skill + Hooks</li></ul></div>
+  </div>
+  <div class="warn">⚠️ AI 產出的分析是<b>推論</b>，要回到程式碼與實際資料驗證；報告中應分清「實測確認」與「推論待確認」。</div>
+</section>
+
+<!-- ===================== M7 ===================== -->
+<section class="mod" id="m7">
+  <div class="mod-head"><span class="tag t-app">應用</span><h2>7. 安全與治理</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m7">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>導入團隊前，先想清楚 AI Agent「能動什麼、不能動什麼」。</div>
+  <div class="grid g3">
+    <div class="card"><div class="icon">🔑</div><h4>API Key 管理</h4><p>不要硬編碼在 CLI 或 repo；用環境變數或祕密管理服務。</p></div>
+    <div class="card"><div class="icon">🛡</div><h4>高風險操作要人工核准</h4><p>資料庫寫入、正式環境、部署、刪除，設權限並要求人工確認。</p></div>
+    <div class="card"><div class="icon">📋</div><h4>操作紀錄</h4><p>誰透過 AI 執行了什麼，要能追溯（對應架構中的「團隊服務」層）。</p></div>
+  </div>
+  <div class="key">💡 原則：<b>唯讀、探索類操作可自動放行；破壞性、不可逆、對外的操作一律要人確認。</b></div>
+</section>
+
+<!-- ===================== M8 ===================== -->
+<section class="mod" id="m8">
+  <div class="mod-head"><span class="tag t-do">實作</span><h2>8. 動手做一個迷你版 Claude Code</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m8">已讀完</label></div>
+  <div class="goal"><b>學習目標：</b>用 Node.js 或 Rust 親手實作 Agent Loop，從「會用」進階到「會做」。</div>
+
+  <h3>實作步驟</h3>
+  <ol>
+    <li>接收使用者輸入的自然語言</li>
+    <li>呼叫 LLM API</li>
+    <li>讓 AI 判斷需要執行什麼工具</li>
+    <li>透過 CLI 執行工具</li>
+    <li>將結果回傳給 AI</li>
+    <li>讓 AI 根據結果決定下一步（回到 3，直到完成）</li>
+  </ol>
+
+  <h3>概念示意（虛擬碼，非特定 SDK 寫法）</h3>
+<pre><code><span class="c">// 工具清單：告訴 AI 它能做哪些事</span>
+const tools = {
+  read_file:  (path)  =&gt; fs.readFileSync(path, "utf8"),
+  run_command:(cmd)   =&gt; execSync(cmd).toString(),   <span class="c">// ⚠️ 實務上要加白名單與人工確認</span>
+};
+
+const messages = [{ role: "user", content: userInput }];
+
+while (true) {
+  const reply = await callLLM(messages, toolDefinitions);   <span class="c">// ② 呼叫 LLM</span>
+  messages.push(reply);
+
+  if (!reply.wantsToUseTool) {                              <span class="c">// ⑥ 沒有要用工具 → 任務完成</span>
+    console.log(reply.text);
+    break;
+  }
+
+  const result = tools[reply.toolName](reply.toolInput);    <span class="c">// ③④ 執行工具</span>
+  messages.push({ role: "tool", content: result });         <span class="c">// ⑤ 結果回傳給 AI</span>
+}</code></pre>
+  <div class="tip">🎯 <b>進階：</b>官方提供 <b>Claude Agent SDK</b>，可以直接把 Claude Code 的 Agent 能力整合進自己的程式，不必從零實作工具與迴圈。實際 API 寫法請以官方文件為準。</div>
+</section>
+
+<!-- ===================== M9 ===================== -->
+<section class="mod" id="m9">
+  <div class="mod-head"><span class="tag t-do">實作</span><h2>9. 學習路徑 Checklist</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m9">已讀完</label></div>
+  <div class="goal"><b>使用方式：</b>勾選會自動保存在這台電腦的瀏覽器，左側進度條同步更新。</div>
+  <div class="road" id="road">
+    <div class="stage"><div class="lv">STAGE 1</div><h4>會用</h4>
+      <label><input type="checkbox" data-task="s1a"><span>在 repo 中啟動 Claude Code 做唯讀架構分析</span></label>
+      <label><input type="checkbox" data-task="s1b"><span>請它修一個小 bug 並跑測試</span></label>
+      <label><input type="checkbox" data-task="s1c"><span>觀察並畫出一次任務的 Agent Loop</span></label>
+    </div>
+    <div class="stage"><div class="lv">STAGE 2</div><h4>會設定</h4>
+      <label><input type="checkbox" data-task="s2a"><span>為一個 repo 寫 CLAUDE.md</span></label>
+      <label><input type="checkbox" data-task="s2b"><span>做一個自己的 Skill</span></label>
+      <label><input type="checkbox" data-task="s2c"><span>設定權限與一個 Hook</span></label>
+      <label><input type="checkbox" data-task="s2d"><span>接上一個 MCP 服務</span></label>
+    </div>
+    <div class="stage"><div class="lv">STAGE 3</div><h4>會做</h4>
+      <label><input type="checkbox" data-task="s3a"><span>用 Node.js 或 Rust 實作迷你 Agent Loop</span></label>
+      <label><input type="checkbox" data-task="s3b"><span>加入 2 個以上工具（讀檔、執行指令）</span></label>
+      <label><input type="checkbox" data-task="s3c"><span>加入高風險指令的人工確認</span></label>
+      <label><input type="checkbox" data-task="s3d"><span>試用 Claude Agent SDK</span></label>
+    </div>
+    <div class="stage"><div class="lv">STAGE 4</div><h4>會推廣</h4>
+      <label><input type="checkbox" data-task="s4a"><span>決定團隊 CLI 方向（A / B / C）</span></label>
+      <label><input type="checkbox" data-task="s4b"><span>挑一個應用場景做 PoC</span></label>
+      <label><input type="checkbox" data-task="s4c"><span>訂好安全與權限規則</span></label>
+      <label><input type="checkbox" data-task="s4d"><span>小範圍試行並收集回饋</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== M10 ===================== -->
+<section class="mod" id="m10">
+  <div class="mod-head"><span class="tag t-do">複習</span><h2>10. 自我檢測</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m10">已讀完</label></div>
+  <div class="goal">先自己想答案，再點開對照。</div>
+  <details class="q"><summary>Q1. Claude App 和 Claude Code 是兩個不同的 AI 嗎？</summary>
+    <div class="a">不是。它們是同一個 AI 的不同使用介面與工作方式：App 以聊天為主，Code 能進入開發環境讀寫專案、執行指令。</div></details>
+  <details class="q"><summary>Q2. 讓 Claude Code 強大的關鍵，是 CLI 還是 Agent Loop？</summary>
+    <div class="a">Agent Loop。CLI 只是執行入口；真正的關鍵是「AI 決定行動 → 執行 → 看結果 → 再決定」的循環。</div></details>
+  <details class="q"><summary>Q3. CLI、MCP、API 三者在架構中的差別？</summary>
+    <div class="a">CLI 執行本機指令；MCP 以標準協定連接外部工具（GitHub、資料庫等）；API 直接連接服務。三者都是 Agent 的「手」。</div></details>
+  <details class="q"><summary>Q4. 想讓全團隊遵守同一套開發規範，最低成本的做法是？</summary>
+    <div class="a">把規範寫進 repo 的 CLAUDE.md，連同 .claude/ 下的 skills、agents、settings.json 一起放進 Git，團隊 clone 即共用。</div></details>
+  <details class="q"><summary>Q5. 「團隊共用 CLI」的兩層意義是？</summary>
+    <div class="a">① 共用一套 CLI 工具（統一指令與流程）；② 共用一個 AI 開發入口（透過 CLI 呼叫 AI 執行團隊定義的工作）。建議兩者結合。</div></details>
+  <details class="q"><summary>Q6. 為什麼原對話傾向方向 C（RD 平台）？</summary>
+    <div class="a">以 CLI 作為統一入口、把工作流程與 AI 供應商解耦，未來即使換掉 Claude，也不必重建整套團隊流程。代價是開發與維護成本最高。</div></details>
+  <details class="q"><summary>Q7. 導入時哪些操作必須設人工核准？</summary>
+    <div class="a">資料庫寫入、正式環境操作、部署、刪除等破壞性或不可逆的操作；另外 API Key 不可硬編碼。</div></details>
+</section>
+
+<!-- ===================== M11 ===================== -->
+<section class="mod" id="m11">
+  <div class="mod-head"><span class="tag t-know">速查</span><h2>11. 名詞速查</h2>
+    <label class="done-toggle"><input type="checkbox" data-done="m11">已讀完</label></div>
+  <table>
+    <tr><th style="width:20%">名詞</th><th>一句話解釋</th></tr>
+    <tr><td>CLI</td><td>Command Line Interface，命令列介面；人和 AI Agent 都能透過它操作電腦。</td></tr>
+    <tr><td>AI Agent</td><td>能自己規劃、使用工具、根據結果調整下一步的 AI 系統。</td></tr>
+    <tr><td>Agent Loop</td><td>「呼叫 LLM → 執行工具 → 結果回饋 → 決定下一步」的循環。</td></tr>
+    <tr><td>Claude Code</td><td>Anthropic 的 AI 開發工具，可在 Terminal、Desktop、IDE、Web 使用。</td></tr>
+    <tr><td>CLAUDE.md</td><td>放在專案中的規範檔，Claude Code 會自動載入。</td></tr>
+    <tr><td>Skills</td><td>可重複呼叫的共用工作流程。</td></tr>
+    <tr><td>Subagents</td><td>負責特定專業任務的子代理。</td></tr>
+    <tr><td>Hooks</td><td>在特定時機自動執行的檢查或指令。</td></tr>
+    <tr><td>MCP</td><td>Model Context Protocol，讓 AI 以標準方式連接外部工具與資料。</td></tr>
+    <tr><td>Claude Agent SDK</td><td>官方 SDK，把 Claude Code 的 Agent 能力整合進自己的程式。</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--muted)">參考：官方文件 Claude Code Docs、Claude Help Center。</p>
+</section>
+
+<footer>整理日期：2026-12-10 ・ 內容整理自「CLI 與 Claude 的關係／團隊 CLI 規劃」對話</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  const KEY='cc-cli-learning-v1';
+  const state=JSON.parse(localStorage.getItem(KEY)||'{}');
+  const boxes=[...document.querySelectorAll('input[data-done],input[data-task]')];
+  const idOf=b=>b.dataset.done?('d:'+b.dataset.done):('t:'+b.dataset.task);
+  function render(){
+    const done=boxes.filter(b=>b.checked).length;
+    const pct=Math.round(done/boxes.length*100);
+    document.getElementById('pct').textContent=pct+'%（'+done+'/'+boxes.length+'）';
+    document.getElementById('pbar').style.width=pct+'%';
+    document.querySelectorAll('.stage label').forEach(l=>l.classList.toggle('checked',l.querySelector('input').checked));
+  }
+  boxes.forEach(b=>{
+    b.checked=!!state[idOf(b)];
+    b.addEventListener('change',()=>{state[idOf(b)]=b.checked;localStorage.setItem(KEY,JSON.stringify(state));render();});
+  });
+  render();
+
+  // 目錄高亮
+  const links=[...document.querySelectorAll('nav.side a')];
+  const obs=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){
+      links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));
+    }});
+  },{rootMargin:'-30% 0px -60% 0px'});
+  document.querySelectorAll('section.mod').forEach(s=>obs.observe(s));
+})();
+</script>
+</body>
+</html>
