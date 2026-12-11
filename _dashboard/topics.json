@@ -31,11 +31,6 @@
           }
         },
         {
-          "type": "file",
-          "path": "../Wheel輪轉策略.html",
-          "localOnly": true
-        },
-        {
           "type": "link",
           "url": "https://mis.twse.com.tw/stock/various-areas/etf-price/indicator-disclosure-etf?lang=zhHant",
           "title": "臺灣證券交易所｜ETF 發行單位變動及淨值揭露專區",
