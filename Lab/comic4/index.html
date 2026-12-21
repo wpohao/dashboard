@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四格漫畫產生器（本機 Claude）</title>
+<meta name="description" content="輸入 200 字以內的故事，由本機已登入的 Claude Code 拆成起承轉合四格、設計角色並用 SVG 作畫。對話框是正體中文、可拖曳可改字，可匯出 PNG。需在自己電腦執行橋接程式，未連線時可看範例作品。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<style>
+:root{--paper:#faf7f0;--ink:#1c1917;--muted:#78716c;--line:#e7e2d6;--pop:#facc15;--pri:#1c1917;--ok:#16a34a;--err:#dc2626;--sel:#f97316}
+*{box-sizing:border-box}
+html,body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:3px solid var(--ink);background:#fff}
+header h1{margin:0;font-size:19px;letter-spacing:1px}
+header h1 span{background:var(--pop);padding:0 6px}
+#conn{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+#conn i{width:10px;height:10px;border-radius:50%;background:#d6d3d1;display:inline-block}
+#conn.on i{background:var(--ok)} #conn.off i{background:var(--err)}
+main{display:grid;grid-template-columns:360px 1fr;gap:22px;padding:20px 22px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:4px 4px 0 var(--ink);margin-bottom:18px}
+.card h2{font-size:14px;margin:0 0 10px;letter-spacing:.5px}
+textarea{width:100%;height:150px;resize:vertical;border:1.5px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:15px;line-height:1.6}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--pop);border-color:var(--ink)}
+.count{text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
+.count.over{color:var(--err);font-weight:700}
+.lbl{font-size:12.5px;color:var(--muted);margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chips button.on{background:var(--ink);color:#fff}
+select,input[type=text]{border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f5f5f4}
+.btn.go{width:100%;margin-top:14px;padding:11px;font-size:16px;font-weight:700;background:var(--pop);box-shadow:3px 3px 0 var(--ink)}
+.btn.go:hover{filter:brightness(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+.hint code{background:#f5f5f4;padding:1px 5px;border-radius:4px;font-size:12px}
+details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10px}
+#stageWrap{position:relative}
+#toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+#toolbar .sp{flex:1}
+#meta{font-size:12.5px;color:var(--muted)}
+#stage{background:#fff;border:2px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:14px;overflow:auto;text-align:center;min-height:300px}
+#stage svg{max-width:100%;height:auto;user-select:none}
+.bub{cursor:grab}
+.bub.sel .body{stroke:var(--sel)}
+.handle{cursor:crosshair}
+#busy{position:absolute;inset:44px 0 0 0;display:none;align-items:center;justify-content:center;background:rgba(250,247,240,.88);border-radius:12px;flex-direction:column;gap:12px;font-size:15px;z-index:5}
+#busy.show{display:flex}
+#busy .pen{font-size:42px;animation:wob 1s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+#busy small{color:var(--muted)}
+#err{display:none;margin-bottom:12px;padding:10px 12px;border:2px solid var(--err);border-radius:10px;background:#fef2f2;color:#991b1b;font-size:13.5px;white-space:pre-wrap}
+#sampleTag{display:none;font-size:12px;background:var(--pop);border:1.5px solid var(--ink);border-radius:999px;padding:2px 10px}
+#editor .pnl{border-top:1.5px dashed var(--line);padding-top:10px;margin-top:10px}
+#editor .pnl:first-of-type{border-top:0;margin-top:0;padding-top:0}
+#editor .pnl b{font-size:13px}
+#editor .row{display:flex;gap:6px;align-items:center;margin-top:6px}
+#editor .row input[type=text]{flex:1;min-width:0}
+#editor .row select{width:74px;flex:none}
+#editor .x{border:0;background:none;cursor:pointer;color:var(--muted);font-size:16px;padding:2px 4px}
+#editor .x:hover{color:var(--err)}
+#editor .add{font-size:12.5px;margin-top:6px;padding:4px 10px;border-width:1.5px}
+#editor .empty{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 <span>四格漫畫</span> 產生器</h1>
+  <div id="conn" title="本機橋接程式的連線狀態"><i></i><span>檢查本機 Claude…</span></div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>① 寫下你的故事</h2>
+      <textarea id="story" placeholder="例如：貓咪每天早上六點準時把主人踩醒。主人買了自動餵食器，心想終於能睡到自然醒。隔天六點，貓咪還是來踩他──因為牠想要人摸，不是要吃飯。"></textarea>
+      <div class="count" id="count">0 / 200</div>
+
+      <div class="lbl">畫風</div>
+      <div class="chips" id="styles">
+        <button data-v="cute" class="on">Q 版可愛</button>
+        <button data-v="line">黑白線稿</button>
+        <button data-v="color">美式彩色</button>
+      </div>
+
+      <div class="lbl">模型</div>
+      <select id="model">
+        <option value="">Claude Code 預設</option>
+        <option value="opus">Opus（畫得最好，較慢）</option>
+        <option value="sonnet">Sonnet（較快）</option>
+        <option value="haiku">Haiku（最快，品質較普通）</option>
+      </select>
+
+      <button class="btn go" id="go" disabled>✏️ 畫成四格漫畫</button>
+      <p class="hint" id="connHint"></p>
+      <details>
+        <summary>進階：橋接程式位址</summary>
+        <div class="row" style="display:flex;gap:6px;margin-top:6px">
+          <input type="text" id="bridgeUrl" style="flex:1">
+          <button class="btn" id="bridgeSave">套用</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>② 修改對白（可直接拖曳畫面上的對話框）</h2>
+      <div id="editor"><div class="empty">產生漫畫後，這裡可以改字、換對話框種類、新增或刪除對白。點選對話框後，拖曳橘色圓點可以調整尾巴指向。</div></div>
+    </div>
+  </section>
+
+  <section id="stageWrap">
+    <div id="toolbar">
+      <div class="chips" id="layouts">
+        <button data-v="grid" class="on">田字格</button>
+        <button data-v="strip">直式四格</button>
+      </div>
+      <span id="sampleTag">範例作品</span>
+      <span id="meta"></span>
+      <span class="sp"></span>
+      <button class="btn" id="dlPng">⬇ PNG</button>
+      <button class="btn" id="dlSvg">⬇ SVG</button>
+      <button class="btn" id="saveJson" title="存成 JSON，之後可再開啟繼續編輯">💾 存檔</button>
+      <button class="btn" id="openJson">📂 開啟</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+    <div id="err"></div>
+    <div id="stage"></div>
+    <div id="busy">
+      <div class="pen">✏️</div>
+      <div>Claude 正在構思分鏡與作畫… <b id="elapsed">0</b> 秒</div>
+      <small>分鏡 → 角色設計 → 四格作畫，通常需要 1～3 分鐘</small>
+      <button class="btn" id="cancel">取消</button>
+    </div>
+  </section>
+</main>
+
+<script id="sample" type="application/json">{"title":"週五的小改動","characters":[{"id":"xm","name":"小明","look":"Q版2頭身工程師，深紫黑短髮加一根呆毛，戴圓框眼鏡，穿粉藍色帽T、深藍褲、白鞋"},{"id":"boss","name":"主管","look":"Q版2頭身主管，棕色旁分頭、棕色八字鬍，穿薰衣草紫西裝外套、白襯衫、粉紅領帶"}],"defs":"\u003clinearGradient id=\"g-xm-hood\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#b5dcff\"/>\u003cstop offset=\"1\" stop-color=\"#8ec5ff\"/>\u003c/linearGradient>\u003clinearGradient id=\"g-boss-suit\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#cdbff0\"/>\u003cstop offset=\"1\" stop-color=\"#a996dc\"/>\u003c/linearGradient>\u003clinearGradient id=\"g-wall\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#fff0f5\"/>\u003cstop offset=\"1\" stop-color=\"#ffd9e6\"/>\u003c/linearGradient>\u003clinearGradient id=\"g-monday\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#fffbe0\"/>\u003cstop offset=\"1\" stop-color=\"#ffe9b8\"/>\u003c/linearGradient>\u003cradialGradient id=\"g-panic\" cx=\"0.5\" cy=\"0.5\" r=\"0.7\">\u003cstop offset=\"0\" stop-color=\"#ffffff\"/>\u003cstop offset=\"1\" stop-color=\"#ffc9d9\"/>\u003c/radialGradient>\u003csymbol id=\"ch-xm-normal\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"87\" rx=\"5\" ry=\"7\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"87\" rx=\"5\" ry=\"7\" fill=\"#2b2440\"/>\u003ccircle cx=\"44\" cy=\"84\" r=\"2\" fill=\"#fff\"/>\u003ccircle cx=\"80\" cy=\"84\" r=\"2\" fill=\"#fff\"/>\u003cellipse cx=\"28\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".7\"/>\u003cellipse cx=\"92\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".7\"/>\u003cpath d=\"M54 106 Q60 111 66 106\" fill=\"none\" stroke=\"#a0505f\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-xm-sad\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M33 76 L49 70\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M71 70 L87 76\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"89\" rx=\"5\" ry=\"5\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"89\" rx=\"5\" ry=\"5\" fill=\"#2b2440\"/>\u003cpath d=\"M86 96 Q82 104 86 108 Q90 104 86 96Z\" fill=\"#8fd3ff\"/>\u003cellipse cx=\"28\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".5\"/>\u003cellipse cx=\"92\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".5\"/>\u003cpath d=\"M52 111 Q60 103 68 111\" fill=\"none\" stroke=\"#a0505f\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-xm-surprised\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 68 Q42 63 50 68\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 68 Q78 63 86 68\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"8\" fill=\"#fff\" stroke=\"#2b2440\" stroke-width=\"2\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"8\" fill=\"#fff\" stroke=\"#2b2440\" stroke-width=\"2\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"3\" fill=\"#2b2440\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"3\" fill=\"#2b2440\"/>\u003cellipse cx=\"60\" cy=\"110\" rx=\"6\" ry=\"8\" fill=\"#c2405a\"/>\u003cpath d=\"M104 44 Q98 54 104 58 Q110 54 104 44Z\" fill=\"#8fd3ff\" stroke=\"#5aa8d8\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-xm-angry\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M33 70 L50 78\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 78 L87 70\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"88\" rx=\"5\" ry=\"6\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"88\" rx=\"5\" ry=\"6\" fill=\"#2b2440\"/>\u003cellipse cx=\"28\" cy=\"102\" rx=\"8\" ry=\"4\" fill=\"#ff8fae\" opacity=\".8\"/>\u003cellipse cx=\"92\" cy=\"102\" rx=\"8\" ry=\"4\" fill=\"#ff8fae\" opacity=\".8\"/>\u003cpath d=\"M49 104 Q60 98 71 104 Q66 118 60 118 Q54 118 49 104Z\" fill=\"#c2405a\"/>\u003cpath d=\"M92 30 L98 36 M104 30 L98 36 M98 24 L98 32 M98 40 L98 48 M88 36 L96 36 M100 36 L108 36\" stroke=\"#ff4d6d\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-boss-normal\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-boss-suit)\" stroke=\"#7a66b0\" stroke-width=\"2\"/>\u003cpath d=\"M50 126 L60 152 L70 126 Z\" fill=\"#fff\"/>\u003cpath d=\"M57 130 L63 130 L65 150 L60 158 L55 150 Z\" fill=\"#ff7fa8\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M11 74 Q12 22 62 22 Q108 24 109 74 Q104 44 74 40 Q44 40 32 56 Q20 58 11 74Z\" fill=\"#8a5a3c\"/>\u003cpath d=\"M40 30 Q56 22 80 30\" fill=\"none\" stroke=\"#a87554\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 76 L50 76\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 76 L86 76\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"88\" rx=\"4.5\" ry=\"6\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"88\" rx=\"4.5\" ry=\"6\" fill=\"#2b2440\"/>\u003ccircle cx=\"43.5\" cy=\"86\" r=\"1.8\" fill=\"#fff\"/>\u003ccircle cx=\"79.5\" cy=\"86\" r=\"1.8\" fill=\"#fff\"/>\u003cellipse cx=\"28\" cy=\"100\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".6\"/>\u003cellipse cx=\"92\" cy=\"100\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".6\"/>\u003cpath d=\"M44 102 Q52 95 60 100 Q68 95 76 102 Q68 106 60 103 Q52 106 44 102Z\" fill=\"#8a5a3c\"/>\u003cpath d=\"M55 111 Q60 114 65 111\" fill=\"none\" stroke=\"#a0505f\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003c/symbol>\u003csymbol id=\"ch-boss-happy\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-boss-suit)\" stroke=\"#7a66b0\" stroke-width=\"2\"/>\u003cpath d=\"M50 126 L60 152 L70 126 Z\" fill=\"#fff\"/>\u003cpath d=\"M57 130 L63 130 L65 150 L60 158 L55 150 Z\" fill=\"#ff7fa8\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M11 74 Q12 22 62 22 Q108 24 109 74 Q104 44 74 40 Q44 40 32 56 Q20 58 11 74Z\" fill=\"#8a5a3c\"/>\u003cpath d=\"M40 30 Q56 22 80 30\" fill=\"none\" stroke=\"#a87554\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 72 Q42 68 50 72\" fill=\"none\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 72 Q78 68 86 72\" fill=\"none\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 90 Q42 80 50 90\" fill=\"none\" stroke=\"#2b2440\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 90 Q78 80 86 90\" fill=\"none\" stroke=\"#2b2440\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003cellipse cx=\"28\" cy=\"100\" rx=\"8\" ry=\"5\" fill=\"#ff9dbb\" opacity=\".8\"/>\u003cellipse cx=\"92\" cy=\"100\" rx=\"8\" ry=\"5\" fill=\"#ff9dbb\" opacity=\".8\"/>\u003cpath d=\"M50 107 Q60 124 70 107 Z\" fill=\"#e05a7a\"/>\u003cpath d=\"M44 102 Q52 95 60 100 Q68 95 76 102 Q68 106 60 103 Q52 106 44 102Z\" fill=\"#8a5a3c\"/>\u003c/symbol>","panels":[{"narration":"週五 17:55","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-wall)\"/>\u003crect y=\"245\" width=\"400\" height=\"55\" fill=\"#ffe9c9\"/>\u003cline x1=\"0\" y1=\"245\" x2=\"400\" y2=\"245\" stroke=\"#f0c9a0\" stroke-width=\"2\"/>\u003ccircle cx=\"200\" cy=\"40\" r=\"16\" fill=\"#fff\" stroke=\"#ffa3c0\" stroke-width=\"3\"/>\u003cpath d=\"M200 40 L200 28 M200 40 L208 44\" stroke=\"#7a5c9e\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003crect x=\"0\" y=\"190\" width=\"60\" height=\"60\" rx=\"6\" fill=\"#e8c9a0\"/>\u003crect x=\"8\" y=\"150\" width=\"44\" height=\"34\" rx=\"5\" fill=\"#7a7aa0\"/>\u003crect x=\"12\" y=\"154\" width=\"36\" height=\"26\" rx=\"3\" fill=\"#c9ecff\"/>\u003cpath d=\"M360 245 L350 205 L380 205 L370 245Z\" fill=\"#ffb3c7\"/>\u003ccircle cx=\"358\" cy=\"190\" r=\"12\" fill=\"#a8e6b8\"/>\u003ccircle cx=\"374\" cy=\"186\" r=\"11\" fill=\"#8fd9a3\"/>\u003ccircle cx=\"366\" cy=\"176\" r=\"10\" fill=\"#a8e6b8\"/>\u003cuse href=\"#ch-xm-normal\" x=\"50\" y=\"95\" width=\"120\" height=\"200\"/>\u003cuse href=\"#ch-boss-normal\" x=\"230\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"boss","text":"上線前再改一個小地方就好","kind":"speech","x":290,"y":55,"tx":290,"ty":202},{"speaker":"xm","text":"包包都背好了耶…","kind":"thought","x":100,"y":62,"tx":110,"ty":200}]},{"narration":"按下部署……","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-panic)\"/>\u003cg stroke=\"#ff9dbb\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".7\">\u003cline x1=\"0\" y1=\"120\" x2=\"50\" y2=\"140\"/>\u003cline x1=\"0\" y1=\"200\" x2=\"45\" y2=\"195\"/>\u003cline x1=\"0\" y1=\"280\" x2=\"55\" y2=\"250\"/>\u003cline x1=\"400\" y1=\"110\" x2=\"380\" y2=\"125\"/>\u003cline x1=\"230\" y1=\"300\" x2=\"220\" y2=\"265\"/>\u003cline x1=\"130\" y1=\"300\" x2=\"135\" y2=\"275\"/>\u003c/g>\u003crect x=\"200\" y=\"232\" width=\"200\" height=\"68\" fill=\"#e8c9a0\"/>\u003crect x=\"240\" y=\"130\" width=\"140\" height=\"95\" rx=\"10\" fill=\"#5a5a80\"/>\u003crect x=\"248\" y=\"138\" width=\"124\" height=\"79\" rx=\"5\" fill=\"#ff6b81\"/>\u003ctext x=\"310\" y=\"175\" font-size=\"22\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">ERROR\u003c/text>\u003ctext x=\"310\" y=\"202\" font-size=\"22\" fill=\"#fff\" text-anchor=\"middle\">✕ ✕ ✕\u003c/text>\u003crect x=\"300\" y=\"225\" width=\"20\" height=\"10\" fill=\"#5a5a80\"/>\u003ctext x=\"330\" y=\"120\" font-size=\"26\" font-weight=\"bold\" fill=\"#ff4d6d\" text-anchor=\"middle\" transform=\"rotate(-10 330 120)\">嗶嗶嗶！！\u003c/text>\u003cuse href=\"#ch-xm-surprised\" x=\"80\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"xm","text":"系統整個掛了！？","kind":"shout","x":150,"y":60,"tx":140,"ty":203}]},{"narration":"週一早上","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-monday)\"/>\u003crect y=\"245\" width=\"400\" height=\"55\" fill=\"#ffe0b0\"/>\u003crect x=\"165\" y=\"112\" width=\"70\" height=\"70\" rx=\"6\" fill=\"#c9ecff\" stroke=\"#fff\" stroke-width=\"5\"/>\u003cline x1=\"200\" y1=\"112\" x2=\"200\" y2=\"182\" stroke=\"#fff\" stroke-width=\"4\"/>\u003ccircle cx=\"220\" cy=\"132\" r=\"10\" fill=\"#ffd966\"/>\u003cpath d=\"M370 150 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4z\" fill=\"#ffd966\"/>\u003cpath d=\"M225 210 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z\" fill=\"#ffb3c7\"/>\u003cg stroke=\"#a0a0c8\" stroke-width=\"2\" opacity=\".6\">\u003cline x1=\"60\" y1=\"130\" x2=\"60\" y2=\"150\"/>\u003cline x1=\"80\" y1=\"120\" x2=\"80\" y2=\"145\"/>\u003cline x1=\"140\" y1=\"120\" x2=\"140\" y2=\"145\"/>\u003c/g>\u003cuse href=\"#ch-xm-sad\" x=\"40\" y=\"95\" width=\"120\" height=\"200\"/>\u003cuse href=\"#ch-boss-happy\" x=\"240\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"boss","text":"沒關係，本來就要回滾～","kind":"speech","x":290,"y":55,"tx":300,"ty":205},{"speaker":"xm","text":"我整個週末都在愧疚…","kind":"thought","x":105,"y":62,"tx":100,"ty":205}]},{"narration":"真相是……","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-wall)\"/>\u003crect y=\"245\" width=\"400\" height=\"55\" fill=\"#ffe9c9\"/>\u003cg stroke=\"#ff7fa8\" stroke-width=\"3\" stroke-linecap=\"round\">\u003cline x1=\"18\" y1=\"140\" x2=\"34\" y2=\"155\"/>\u003cline x1=\"12\" y1=\"175\" x2=\"32\" y2=\"178\"/>\u003cline x1=\"168\" y1=\"140\" x2=\"152\" y2=\"155\"/>\u003c/g>\u003ctext x=\"200\" y=\"230\" font-size=\"28\" font-weight=\"bold\" fill=\"#ff4d6d\" text-anchor=\"middle\" transform=\"rotate(-8 200 230)\">碰！\u003c/text>\u003cpath d=\"M375 150 c-6 -10 -20 -2 -10 10 l10 10 l10 -10 c10 -12 -4 -20 -10 -10z\" fill=\"#ff9dbb\"/>\u003cpath d=\"M232 130 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z\" fill=\"#ffd966\"/>\u003cuse href=\"#ch-xm-angry\" x=\"40\" y=\"95\" width=\"120\" height=\"200\"/>\u003cuse href=\"#ch-boss-happy\" x=\"240\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"boss","text":"其實那改動我根本沒合併啦","kind":"speech","x":290,"y":55,"tx":300,"ty":205},{"speaker":"xm","text":"那到底是誰弄掛的啦！","kind":"shout","x":105,"y":62,"tx":100,"ty":205}]}]}</script>
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const PW = 400, PH = 300, GAP = 14, PAD = 20, TITLE_H = 60;
+const MAX = 200;
+const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
+const LS_COMIC = 'comic4.comic', LS_INPUT = 'comic4.input', LS_BRIDGE = 'comic4.bridge';
+
+const $ = (s) => document.querySelector(s);
+const servedByBridge = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.port === '8790';
+let bridge = servedByBridge ? location.origin : (localStorage.getItem(LS_BRIDGE) || 'http://127.0.0.1:8790');
+let connected = false, busy = false, abortCtl = null;
+let comic = null, isSample = false, layout = 'grid', style = 'cute', selected = null;
+
+// ---------- 輸入 ----------
+const story = $('#story');
+const saved = JSON.parse(localStorage.getItem(LS_INPUT) || '{}');
+if (saved.text) story.value = saved.text;
+if (saved.style) style = saved.style;
+if (saved.model !== undefined) $('#model').value = saved.model;
+setChip('#styles', style);
+
+function charLen(s) { return [...s].length; }
+function updateCount() {
+  const n = charLen(story.value.trim());
+  const c = $('#count');
+  c.textContent = `${n} / ${MAX}`;
+  c.classList.toggle('over', n > MAX);
+  $('#go').disabled = busy || !connected || n === 0 || n > MAX;
+}
+function saveInput() {
+  localStorage.setItem(LS_INPUT, JSON.stringify({ text: story.value, style, model: $('#model').value }));
+}
+story.addEventListener('input', () => { updateCount(); saveInput(); });
+$('#model').addEventListener('change', saveInput);
+
+function setChip(sel, v) {
+  document.querySelectorAll(sel + ' button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+}
+$('#styles').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  style = b.dataset.v; setChip('#styles', style); saveInput();
+});
+$('#layouts').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  layout = b.dataset.v; setChip('#layouts', layout); render();
+});
+
+// ---------- 連線 ----------
+$('#bridgeUrl').value = bridge;
+$('#bridgeSave').addEventListener('click', () => {
+  bridge = $('#bridgeUrl').value.trim().replace(/\/+$/, '');
+  localStorage.setItem(LS_BRIDGE, bridge);
+  checkHealth();
+});
+
+async function checkHealth() {
+  const conn = $('#conn');
+  try {
+    const r = await fetch(bridge + '/health', { cache: 'no-store' });
+    const d = await r.json();
+    connected = !!d.ok;
+    conn.className = connected ? 'on' : 'off';
+    conn.querySelector('span').textContent = connected ? `已連線本機 Claude Code ${d.claude.split(' ')[0]}` : '橋接程式找不到 claude CLI';
+    $('#connHint').innerHTML = connected
+      ? '會使用這台電腦上已登入的 Claude Code 額度。'
+      : '橋接程式已啟動，但找不到 <code>claude</code> 指令，請先安裝並登入 Claude Code。';
+  } catch {
+    connected = false;
+    conn.className = 'off';
+    conn.querySelector('span').textContent = '未連線本機 Claude';
+    $('#connHint').innerHTML = '要自己產生漫畫，需要在<b>自己的電腦</b>上執行橋接程式：下載本頁資料夾，雙擊 <code>start.cmd</code>（或 <code>node bridge.mjs</code>），並先登入 Claude Code。沒連線時可以先看右邊的範例作品。';
+  }
+  updateCount();
+}
+checkHealth();
+setInterval(() => { if (!busy) checkHealth(); }, 6000);
+
+// ---------- 產生 ----------
+$('#go').addEventListener('click', generate);
+$('#cancel').addEventListener('click', () => abortCtl && abortCtl.abort());
+
+async function generate() {
+  const text = story.value.trim();
+  if (!text || charLen(text) > MAX) return;
+  busy = true; updateCount(); showErr('');
+  abortCtl = new AbortController();
+  const t0 = Date.now();
+  $('#elapsed').textContent = '0';
+  $('#busy').classList.add('show');
+  const tick = setInterval(() => { $('#elapsed').textContent = Math.round((Date.now() - t0) / 1000); }, 500);
+  try {
+    const r = await fetch(bridge + '/comic', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, style, model: $('#model').value }),
+      signal: abortCtl.signal,
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+    const sec = Math.round((d.meta.ms || (Date.now() - t0)) / 1000);
+    d.comic._meta = `由 ${d.meta.model || 'Claude'} 繪製，耗時 ${sec} 秒`;
+    loadComic(d.comic, false);
+  } catch (e) {
+    showErr(e.name === 'AbortError' ? '已取消。' : '產生失敗：' + e.message);
+  } finally {
+    clearInterval(tick);
+    busy = false; abortCtl = null;
+    $('#busy').classList.remove('show');
+    updateCount();
+  }
+}
+
+function showErr(msg) { const el = $('#err'); el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
+
+function loadComic(c, sample) {
+  if (!c || !Array.isArray(c.panels) || c.panels.length !== 4) { showErr('檔案格式不正確：需要剛好 4 格。'); return; }
+  c.panels.forEach((p) => { p.bubbles = Array.isArray(p.bubbles) ? p.bubbles : []; p.narration = p.narration || ''; });
+  comic = c; isSample = sample; selected = null;
+  if (!sample) localStorage.setItem(LS_COMIC, JSON.stringify(comic));
+  render(); buildEditor();
+}
+function persist() {
+  if (!comic) return;
+  if (isSample) { isSample = false; $('#sampleTag').style.display = 'none'; $('#meta').textContent = ''; } // 改過範例就當成自己的作品保存
+  localStorage.setItem(LS_COMIC, JSON.stringify(comic));
+}
+
+// ---------- SVG 清理（Claude 產生的 SVG 只留純繪圖內容） ----------
+const DROP = new Set(['script', 'foreignobject', 'iframe', 'image', 'a', 'style', 'animate', 'set', 'animatemotion', 'animatetransform', 'audio', 'video', 'object', 'embed', 'use-external']);
+function sanitize(fragment) {
+  const doc = new DOMParser().parseFromString(
+    `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink">${fragment || ''}</svg>`, 'image/svg+xml');
+  if (doc.querySelector('parsererror')) return null;
+  const walk = (el) => {
+    for (const child of [...el.children]) {
+      if (DROP.has(child.localName.toLowerCase())) { child.remove(); continue; }
+      for (const a of [...child.attributes]) {
+        const n = a.name.toLowerCase(), v = a.value;
+        if (n.startsWith('on')) child.removeAttribute(a.name);
+        else if ((n === 'href' || n === 'xlink:href') && !v.trim().startsWith('#')) child.removeAttribute(a.name);
+        else if (/javascript:/i.test(v) || /url\(\s*['"]?(?!#)/i.test(v)) child.removeAttribute(a.name);
+      }
+      walk(child);
+    }
+  };
+  walk(doc.documentElement);
+  const frag = document.createDocumentFragment();
+  for (const n of [...doc.documentElement.childNodes]) frag.appendChild(document.importNode(n, true));
+  return frag;
+}
+
+// ---------- 繪製 ----------
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function panelXY(i) {
+  if (layout === 'strip') return { x: PAD, y: TITLE_H + i * (PH + GAP) };
+  return { x: PAD + (i % 2) * (PW + GAP), y: TITLE_H + Math.floor(i / 2) * (PH + GAP) };
+}
+function canvasSize() {
+  return layout === 'strip'
+    ? { w: PW + PAD * 2, h: TITLE_H + PH * 4 + GAP * 3 + PAD }
+    : { w: PW * 2 + GAP + PAD * 2, h: TITLE_H + PH * 2 + GAP + PAD };
+}
+
+function render() {
+  const stage = $('#stage');
+  stage.innerHTML = '';
+  $('#sampleTag').style.display = comic && isSample ? 'inline-block' : 'none';
+  $('#meta').textContent = comic ? (isSample ? '離線也能看；連上本機 Claude 後就能畫自己的故事' : (comic._meta || '')) : '';
+  if (!comic) { stage.innerHTML = '<p class="hint">還沒有作品。</p>'; return; }
+
+  const { w, h } = canvasSize();
+  const svg = el('svg', { xmlns: NS, viewBox: `0 0 ${w} ${h}`, width: w, height: h, 'font-family': FONT });
+  el('rect', { width: w, height: h, fill: '#ffffff' }, svg);
+  const defs = el('defs', {}, svg);
+  const d = sanitize(comic.defs);
+  if (d) defs.appendChild(d);
+
+  const title = el('text', { x: w / 2, y: 40, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#1c1917' }, svg);
+  title.textContent = comic.title || '';
+
+  comic.panels.forEach((p, i) => {
+    const { x, y } = panelXY(i);
+    const ps = el('svg', { x, y, width: PW, height: PH, viewBox: `0 0 ${PW} ${PH}`, overflow: 'hidden', 'data-panel': i }, svg);
+    el('rect', { width: PW, height: PH, fill: '#ffffff' }, ps);
+    const art = el('g', {}, ps);
+    const frag = sanitize(p.art);
+    if (frag) art.appendChild(frag);
+    else { const t = el('text', { x: PW / 2, y: PH / 2, 'text-anchor': 'middle', fill: '#a8a29e', 'font-size': 14 }, art); t.textContent = '（這一格的圖解析失敗）'; }
+    if (p.narration) drawNarration(ps, p.narration);
+    p.bubbles.forEach((b, bi) => drawBubble(ps, i, bi));
+    el('rect', { x, y, width: PW, height: PH, fill: 'none', stroke: '#1c1917', 'stroke-width': 3 }, svg);
+  });
+  stage.appendChild(svg);
+}
+
+function drawNarration(ps, text) {
+  const chars = [...text];
+  const wdt = Math.min(chars.length, 14) * 14 + 16;
+  const g = el('g', {}, ps);
+  el('rect', { x: 0, y: 0, width: wdt, height: 26, fill: '#fef9c3', stroke: '#1c1917', 'stroke-width': 1.5 }, g);
+  const t = el('text', { x: 8, y: 18, 'font-size': 14, fill: '#1c1917' }, g);
+  t.textContent = chars.slice(0, 16).join('');
+}
+
+function wrapText(text) {
+  const chars = [...(text || '')];
+  if (chars.length <= 8) return [chars.join('')];
+  const lines = Math.ceil(chars.length / 8);
+  const per = Math.ceil(chars.length / lines);
+  const out = [];
+  for (let i = 0; i < chars.length; i += per) out.push(chars.slice(i, i + per));
+  // 避頭點：標點不放在行首，往上一行併
+  for (let k = 1; k < out.length; k++) {
+    while (out[k].length > 1 && /[，。！？、；：…～~）」』,.!?)]/.test(out[k][0])) out[k - 1].push(out[k].shift());
+  }
+  return out.map((l) => l.join(''));
+}
+
+function bubbleBox(b) {
+  const lines = wrapText(b.text);
+  const fs = b.kind === 'shout' ? 18 : 16;
+  const lw = Math.max(...lines.map((l) => [...l].length), 1);
+  const w = lw * fs + (b.kind === 'shout' ? 40 : 26);
+  const hgt = lines.length * (fs + 5) + (b.kind === 'shout' ? 30 : 18);
+  const cx = Math.min(Math.max(b.x, w / 2 + 4), PW - w / 2 - 4);
+  const cy = Math.min(Math.max(b.y, hgt / 2 + 4), PH - hgt / 2 - 4);
+  return { lines, fs, w, h: hgt, cx, cy };
+}
+
+function drawBubble(ps, pi, bi, replace) {
+  const b = comic.panels[pi].bubbles[bi];
+  const { lines, fs, w, h, cx, cy } = bubbleBox(b);
+  const g = el('g', { class: 'bub' + (selected && selected.p === pi && selected.b === bi ? ' sel' : ''), 'data-p': pi, 'data-b': bi });
+  const stroke = { stroke: '#1c1917', 'stroke-width': 2, 'stroke-linejoin': 'round' };
+
+  // 尾巴方向
+  const dx = b.tx - cx, dy = b.ty - cy, dist = Math.hypot(dx, dy) || 1;
+  const ux = dx / dist, uy = dy / dist;
+  const edge = Math.min(Math.abs(ux) > 1e-6 ? (w / 2) / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? (h / 2) / Math.abs(uy) : Infinity);
+  const hasTail = dist > edge + 6;
+  const tipLen = Math.min(dist - 4, edge + (b.kind === 'shout' ? 30 : 26));
+  const tip = [cx + ux * tipLen, cy + uy * tipLen];
+  const base = [[cx - uy * 9, cy + ux * 9], [cx + uy * 9, cy - ux * 9]];
+  const tailPts = `${base[0].join(',')} ${tip.join(',')} ${base[1].join(',')}`;
+
+  if (b.kind === 'thought') {
+    if (hasTail) {
+      [[0.25, 6], [0.55, 4]].forEach(([f, r]) => {
+        const along = edge + (dist - edge) * f;
+        el('circle', { cx: cx + ux * Math.min(along, edge + 34 * f * 2), cy: cy + uy * Math.min(along, edge + 34 * f * 2), r, fill: '#fff', ...stroke }, g);
+      });
+    }
+    el('ellipse', { class: 'body', cx, cy, rx: w / 2 + 8, ry: h / 2 + 6, fill: '#fff', ...stroke, 'stroke-dasharray': '6 4' }, g);
+  } else if (b.kind === 'shout') {
+    if (hasTail) el('polygon', { points: tailPts, fill: '#fff', ...stroke }, g);
+    const pts = [], n = 22;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, out = k % 2 ? 0 : 1;
+      pts.push(`${cx + Math.cos(a) * (w / 2 + out * 12)},${cy + Math.sin(a) * (h / 2 + out * 10)}`);
+    }
+    el('polygon', { class: 'body', points: pts.join(' '), fill: '#fff', ...stroke, 'stroke-width': 2.5 }, g);
+    if (hasTail) el('polygon', { points: tailPts, fill: '#fff' }, g);
+  } else {
+    if (hasTail) el('polygon', { points: tailPts, fill: '#fff', ...stroke }, g);
+    el('rect', { class: 'body', x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: Math.min(h / 2, 22), fill: '#fff', ...stroke }, g);
+    if (hasTail) el('polygon', { points: tailPts, fill: '#fff' }, g);
+  }
+
+  const t = el('text', { x: cx, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': b.kind === 'shout' ? 800 : 500, fill: '#1c1917' }, g);
+  const top = cy - ((lines.length - 1) * (fs + 5)) / 2 + fs * 0.36;
+  lines.forEach((ln, k) => { const ts = el('tspan', { x: cx, y: top + k * (fs + 5) }, t); ts.textContent = ln; });
+
+  if (selected && selected.p === pi && selected.b === bi) {
+    el('circle', { class: 'ui handle', cx: b.tx, cy: b.ty, r: 7, fill: '#f97316', stroke: '#fff', 'stroke-width': 2 }, g);
+  }
+  if (replace) replace.replaceWith(g); else ps.appendChild(g);
+}
+
+function redrawBubble(pi, bi) {
+  const old = document.querySelector(`#stage .bub[data-p="${pi}"][data-b="${bi}"]`);
+  if (old) drawBubble(old.ownerSVGElement, pi, bi, old);
+}
+
+// ---------- 拖曳對話框與尾巴 ----------
+let drag = null;
+$('#stage').addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.bub');
+  if (!g) { if (selected) { const s = selected; selected = null; redrawBubble(s.p, s.b); } return; }
+  const pi = +g.dataset.p, bi = +g.dataset.b;
+  const ps = g.ownerSVGElement;
+  const b = comic.panels[pi].bubbles[bi];
+  const pt = toPanel(ps, e);
+  const prev = selected;
+  selected = { p: pi, b: bi };
+  if (prev && (prev.p !== pi || prev.b !== bi)) redrawBubble(prev.p, prev.b);
+  const box = bubbleBox(b);
+  drag = { pi, bi, ps, handle: e.target.classList.contains('handle'), ox: pt.x - box.cx, oy: pt.y - box.cy };
+  b.x = box.cx; b.y = box.cy;
+  redrawBubble(pi, bi);
+  e.preventDefault();
+});
+window.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const b = comic.panels[drag.pi].bubbles[drag.bi];
+  const pt = toPanel(drag.ps, e);
+  if (drag.handle) { b.tx = clamp(pt.x, 0, PW); b.ty = clamp(pt.y, 0, PH); }
+  else { b.x = pt.x - drag.ox; b.y = pt.y - drag.oy; }
+  redrawBubble(drag.pi, drag.bi);
+});
+window.addEventListener('pointerup', () => { if (drag) { drag = null; persist(); } });
+function toPanel(ps, e) {
+  const p = ps.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  return p.matrixTransform(ps.getScreenCTM().inverse());
+}
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+// ---------- 對白編輯 ----------
+function buildEditor() {
+  const ed = $('#editor');
+  ed.innerHTML = '';
+  if (!comic) return;
+  const titleRow = document.createElement('div');
+  titleRow.className = 'row';
+  titleRow.innerHTML = '<b style="width:40px">標題</b>';
+  const ti = Object.assign(document.createElement('input'), { type: 'text', value: comic.title || '' });
+  ti.addEventListener('input', () => { comic.title = ti.value; render(); persist(); });
+  titleRow.appendChild(ti);
+  ed.appendChild(titleRow);
+
+  comic.panels.forEach((p, pi) => {
+    const box = document.createElement('div');
+    box.className = 'pnl';
+    box.innerHTML = `<b>第 ${pi + 1} 格</b>`;
+    const nr = document.createElement('div');
+    nr.className = 'row';
+    const ni = Object.assign(document.createElement('input'), { type: 'text', value: p.narration, placeholder: '旁白（可留空）' });
+    ni.addEventListener('input', () => { p.narration = ni.value; render(); persist(); });
+    nr.appendChild(ni);
+    box.appendChild(nr);
+
+    p.bubbles.forEach((b, bi) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const sel = document.createElement('select');
+      [['speech', '說話'], ['thought', '心想'], ['shout', '大喊']].forEach(([v, l]) => sel.add(new Option(l, v, false, b.kind === v)));
+      sel.addEventListener('change', () => { b.kind = sel.value; redrawBubble(pi, bi); persist(); });
+      const inp = Object.assign(document.createElement('input'), { type: 'text', value: b.text, title: b.speaker || '' });
+      inp.addEventListener('input', () => { b.text = inp.value; redrawBubble(pi, bi); persist(); });
+      const del = Object.assign(document.createElement('button'), { className: 'x', textContent: '✕', title: '刪除這句' });
+      del.addEventListener('click', () => { p.bubbles.splice(bi, 1); selected = null; render(); buildEditor(); persist(); });
+      row.append(sel, inp, del);
+      box.appendChild(row);
+    });
+    const add = Object.assign(document.createElement('button'), { className: 'btn add', textContent: '＋ 對白' });
+    add.addEventListener('click', () => {
+      p.bubbles.push({ speaker: '', text: '新的對白', kind: 'speech', x: PW / 2, y: 50, tx: PW / 2, ty: 160 });
+      render(); buildEditor(); persist();
+    });
+    box.appendChild(add);
+    ed.appendChild(box);
+  });
+}
+
+// ---------- 匯出／存檔 ----------
+function exportSvgText() {
+  const svg = $('#stage svg');
+  if (!svg) return null;
+  const clone = svg.cloneNode(true);
+  clone.querySelectorAll('.ui').forEach((n) => n.remove());
+  clone.querySelectorAll('.bub.sel .body').forEach((n) => n.setAttribute('stroke', '#1c1917'));
+  return new XMLSerializer().serializeToString(clone);
+}
+function download(blob, name) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function fileName(ext) { return `${(comic && comic.title) || '四格漫畫'}.${ext}`.replace(/[\\/:*?"<>|]/g, '_'); }
+
+$('#dlSvg').addEventListener('click', () => {
+  const s = exportSvgText(); if (s) download(new Blob([s], { type: 'image/svg+xml' }), fileName('svg'));
+});
+$('#dlPng').addEventListener('click', () => {
+  const s = exportSvgText(); if (!s) return;
+  const { w, h } = canvasSize();
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' }));
+  img.onload = () => {
+    const c = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 });
+    const ctx = c.getContext('2d');
+    ctx.scale(2, 2); ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    c.toBlob((b) => download(b, fileName('png')), 'image/png');
+  };
+  img.onerror = () => showErr('PNG 轉檔失敗，請改用 SVG 下載。');
+  img.src = url;
+});
+$('#saveJson').addEventListener('click', () => {
+  if (comic) download(new Blob([JSON.stringify(comic, null, 1)], { type: 'application/json' }), fileName('json'));
+});
+$('#openJson').addEventListener('click', () => $('#fileIn').click());
+$('#fileIn').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { loadComic(JSON.parse(await f.text()), false); showErr(''); } catch { showErr('無法讀取這個檔案。'); }
+  e.target.value = '';
+});
+
+// ---------- 啟動：上次的作品，沒有就顯示範例 ----------
+let last = null;
+try { last = JSON.parse(localStorage.getItem(LS_COMIC) || 'null'); } catch {}
+if (last) loadComic(last, false);
+else {
+  try { loadComic(JSON.parse($('#sample').textContent), true); } catch { render(); }
+}
+updateCount();
+})();
+</script>
+</body>
+</html>

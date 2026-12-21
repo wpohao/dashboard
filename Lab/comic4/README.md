@@ -1,0 +1,38 @@
+# 四格漫畫產生器（本機 Claude）
+
+輸入 200 字以內的故事，由**本機已登入的 Claude Code** 拆成起承轉合四格、設計角色，並用 SVG 作畫。對話框由網頁疊上，可以改字、拖曳、調整尾巴方向，最後匯出 PNG 或 SVG。
+
+## 怎麼跑
+
+需求：Node.js 18 以上、已安裝並登入的 Claude Code（`claude` 指令可用）。
+
+1. 雙擊 `start.cmd`（或在本資料夾執行 `node bridge.mjs`）
+2. 瀏覽器開 <http://127.0.0.1:8790/>
+
+GitHub Pages 上的版本也能連到自己電腦上的橋接程式（第一次 Chrome 可能會詢問是否允許存取區域網路）；沒有執行橋接程式時只能看範例作品。
+
+## 架構
+
+```
+網頁 index.html ──POST /comic──▶ bridge.mjs（127.0.0.1:8790）──stdin──▶ claude -p
+                                                                    --json-schema（固定 4 格結構）
+                                                                    --tools ""（不給任何工具）
+                                                                    --setting-sources ""（不載入個人設定與 CLAUDE.md）
+```
+
+- Claude 回傳：標題、角色、`defs`（每個角色每種表情一個 `<symbol>`，讓四格裡的角色長得一樣）、每格的 `art`（SVG 片段，不含對白）與 `bubbles`（文字與座標）。
+- 對白不畫進圖裡，而是由網頁另外繪製，所以繁體中文不會變亂碼，也能直接修改。
+- 網頁會先清理 Claude 產生的 SVG（移除 script、外部連結、事件屬性等）再顯示。
+
+## 安全設計
+
+- 只監聽 `127.0.0.1`，不對外開放。
+- `POST /comic` 只接受白名單來源：`127.0.0.1`／`localhost` 與 `https://wpohao.github.io`；其他網站無法借用你的 Claude 額度。
+- 一次只處理一則，超過 6 分鐘自動中止；網頁按「取消」時也會停掉 `claude`。
+
+## 耗時（2026-12-21 實測）
+
+| 模型 | 一則四格 |
+|---|---|
+| Opus（Claude Code 預設） | 約 2 分鐘 |
+| Sonnet | 約 1 分鐘 |
