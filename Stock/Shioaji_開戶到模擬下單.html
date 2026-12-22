@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shioaji 從開戶到模擬下單</title>
+<meta name="description" content="永豐金證券 Python API 新手流程：開戶、簽署、API Key、安裝、模擬登入與下單、API 測試，到進入正式環境，附範例程式與使用限制。">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5d6778; --line:#e3e6ec;
+    --accent:#c8102e; --accent-soft:#fdecef; --blue:#1f5fbf; --blue-soft:#eaf1fc;
+    --warn:#a35b00; --warn-soft:#fff5e5; --ok:#1d7a46; --ok-soft:#e8f6ee;
+    --code-bg:#1e2430; --code-ink:#e6e9ef;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:32px}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr}.toc{position:static!important}}
+  header.hero{grid-column:1/-1;background:linear-gradient(135deg,#7d0a1d,#c8102e);color:#fff;border-radius:16px;padding:32px 36px}
+  header.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:.5px}
+  header.hero p{margin:0;opacity:.92}
+  header.hero .meta{margin-top:14px;font-size:13px;opacity:.85}
+  .toc{position:sticky;top:20px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 14px;font-size:14px}
+  .toc b{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:1px}
+  .toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--ink);text-decoration:none}
+  .toc a:hover{background:var(--accent-soft);color:var(--accent)}
+  main{min-width:0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+  .flow span.sim{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+  .flow span.prod{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .flow i{font-style:normal;color:var(--muted);align-self:center}
+  section.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:20px;scroll-margin-top:16px}
+  section.step h2{margin:0 0 12px;font-size:21px;display:flex;align-items:center;gap:12px}
+  .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:16px}
+  .num.sim{background:var(--blue)}
+  .tag{font-size:12px;font-weight:normal;border-radius:6px;padding:1px 8px;margin-left:auto}
+  .tag.sim{background:var(--blue-soft);color:var(--blue)}
+  .tag.prod{background:var(--accent-soft);color:var(--accent)}
+  .tag.opt{background:#eef0f3;color:var(--muted)}
+  h3{font-size:17px;margin:20px 0 6px}
+  ol,ul{padding-left:22px;margin:6px 0}
+  li{margin:3px 0}
+  a{color:var(--blue)}
+  code{font-family:Consolas,"Cascadia Code",monospace;font-size:.9em;background:#f0f2f5;padding:1px 6px;border-radius:4px}
+  .code{position:relative;margin:12px 0}
+  .code pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;overflow:auto;font:14px/1.6 Consolas,"Cascadia Code",monospace}
+  .code pre code{background:none;padding:0;color:inherit;font-size:inherit}
+  .code .lang{position:absolute;top:8px;left:14px;font-size:11px;color:#8b95a7;letter-spacing:1px}
+  .code pre{padding-top:28px}
+  .copy{position:absolute;top:8px;right:8px;border:0;background:#394254;color:#dfe4ec;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
+  .copy:hover{background:#4b5569}
+  .cm{color:#7f8ea3}.kw{color:#ff8fa3}.st{color:#a5d6a7}.fn{color:#82b1ff}
+  .note{border-radius:10px;padding:12px 16px;margin:12px 0;font-size:15px}
+  .note b:first-child{margin-right:4px}
+  .note.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+  .note.info{background:var(--blue-soft);border-left:4px solid var(--blue)}
+  .note.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+  .note.tbd{background:#f3f0fb;border-left:4px solid #6a4fb3}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f3f5f8}
+  .checklist li{list-style:none;margin-left:-22px}
+  .checklist li::before{content:"☐ ";color:var(--accent)}
+  footer{color:var(--muted);font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Shioaji 從開戶到模擬下單</h1>
+  <p>永豐金證券 Python API 新手流程：開戶 → 簽署 → API Key → 安裝 → 模擬登入 → 模擬下單 → API 測試 → 正式環境</p>
+  <div class="meta">整理日期：2026-12-21｜依據：Shioaji 官方中文文件 sinotrade.github.io/zh/（內容可能改版，請以官方頁面為準）</div>
+</header>
+
+<nav class="toc">
+  <b>目錄</b>
+  <a href="#s1">1. 開戶</a>
+  <a href="#s2">2. 簽署文件</a>
+  <a href="#s3">3. 申請 API Key</a>
+  <a href="#s4">4. 安裝環境</a>
+  <a href="#s5">5. 模擬登入</a>
+  <a href="#s6">6. 模擬下單</a>
+  <a href="#s7">7. 查行情（選用）</a>
+  <a href="#s8">8. API 測試報告</a>
+  <a href="#s9">9. 進入正式環境</a>
+  <a href="#s10">10. 使用限制</a>
+  <a href="#s11">檢查清單</a>
+  <a href="#ref">參考連結</a>
+</nav>
+
+<main>
+
+<div class="flow">
+  <span>開戶</span><i>→</i><span>簽署</span><i>→</i><span>API Key</span><i>→</i><span>安裝</span><i>→</i>
+  <span class="sim">模擬登入</span><i>→</i><span class="sim">模擬下單</span><i>→</i><span class="sim">API 測試</span><i>→</i>
+  <span class="prod">憑證</span><i>→</i><span class="prod">正式下單</span>
+</div>
+
+<div class="note info"><b>重點：</b>模擬環境<b>不需要憑證</b>，只要有 API Key 就能登入練習下單。但新用戶第一次使用正式環境前，必須先簽署文件，並在模擬環境完成「API 測試」（登入＋下單），才會開通正式環境。</div>
+
+<!-- 1 -->
+<section class="step" id="s1">
+  <h2><span class="num">1</span>開立永豐金帳戶<span class="tag opt">一次性</span></h2>
+  <ol>
+    <li>需要<b>永豐銀行帳戶</b>（作為交割戶）＋<b>永豐金證券帳戶</b>。</li>
+    <li>如果還沒有銀行帳戶，官方建議選擇「<b>我要開 DAWHO＋大戶投</b>」，一次開好銀行和證券帳戶。</li>
+    <li>要練期貨的話，需要另外開<b>期貨帳戶</b>；只練股票就不用。</li>
+  </ol>
+  <p>開戶入口與說明：<a href="https://sinotrade.github.io/zh/tutor/prepare/open_account/" target="_blank">官方文件「開戶」頁</a></p>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s2">
+  <h2><span class="num">2</span>簽署 API 相關文件<span class="tag opt">一次性</span></h2>
+  <ol>
+    <li>登入永豐金理財網，進入 <a href="https://www.sinotrade.com.tw/newweb/signCenter/signCenterIndex/" target="_blank">簽署中心</a>。</li>
+    <li><b>證券</b>與<b>期貨</b>要<b>分開簽</b>，用哪個就簽哪個。</li>
+    <li>複委託（海外股票）也有簽署項目，但 Shioaji <b>不支援</b>複委託的 API 下單。</li>
+  </ol>
+  <div class="note warn"><b>注意：</b>簽署時間必須<b>早於</b> API 測試的時間。先做完測試才補簽，那次測試不會被承認，要重測。</div>
+</section>
+
+<!-- 3 -->
+<section class="step" id="s3">
+  <h2><span class="num">3</span>申請 API Key<span class="tag opt">一次性</span></h2>
+  <ol>
+    <li>理財網 → 個人服務 → <a href="https://www.sinotrade.com.tw/newweb/PythonAPIKey/" target="_blank">API 管理頁面</a> → 點「<b>新增 API KEY</b>」。</li>
+    <li>通過手機或 Email 雙重驗證。</li>
+    <li>設定：
+      <ul>
+        <li><b>到期日</b></li>
+        <li><b>權限</b>：行情/資料、帳務、<b>交易</b>、正式環境。<br>要做下單測試，<b>一定要勾「交易」</b>。</li>
+        <li><b>帳戶</b>：勾選要使用的證券或期貨帳戶</li>
+        <li><b>IP 限制</b>：官方建議設定</li>
+      </ul>
+    </li>
+    <li>建立成功後會顯示 <b>API Key</b> 與 <b>Secret Key</b>。</li>
+  </ol>
+  <div class="note warn"><b>Secret Key 只在建立成功的當下顯示一次。</b>請立刻存進密碼管理器或本機 <code>.env</code>，不要寫死在程式碼裡，也不要上傳到 GitHub。</div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s4">
+  <h2><span class="num">4</span>安裝 Python 環境</h2>
+  <p>官方推薦用 <b>uv</b> 管理 Python 與專案，也可以用 pip。官方文件寫的系統需求是 Python 3.8 以上、64 位元的 Windows、macOS 或 Linux；但官方 uv 範例專案用的是 <code>requires-python = "&gt;=3.12"</code>，<b>建議直接用 3.12</b>。</p>
+  <h3>方式 A：uv（官方推薦）</h3>
+  <div class="code"><span class="lang">SHELL</span><button class="copy">複製</button><pre><code><span class="cm"># 建立專案</span>
+uv init sj-trading --package --app --vcs git
+cd sj-trading
+
+<span class="cm"># 安裝 shioaji，以及讀 .env 用的 python-dotenv</span>
+uv add shioaji python-dotenv</code></pre></div>
+  <h3>方式 B：pip</h3>
+  <div class="code"><span class="lang">SHELL</span><button class="copy">複製</button><pre><code>pip install shioaji python-dotenv</code></pre></div>
+  <p>確認版本（API 測試要求 <b>≥ 1.2</b>）：</p>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code><span class="kw">import</span> shioaji <span class="kw">as</span> sj
+<span class="fn">print</span>(sj.__version__)</code></pre></div>
+  <h3>建立 .env（放在專案根目錄）</h3>
+  <div class="code"><span class="lang">.ENV</span><button class="copy">複製</button><pre><code>API_KEY=你的API_Key
+SECRET_KEY=你的Secret_Key
+<span class="cm"># 進正式環境時才需要下面兩行</span>
+CA_CERT_PATH=C:/path/to/Sinopac.pfx
+CA_PASSWORD=你的憑證密碼</code></pre></div>
+  <div class="note info"><b>說明：</b>變數名稱 <code>API_KEY</code>、<code>SECRET_KEY</code>、<code>CA_CERT_PATH</code>、<code>CA_PASSWORD</code> 沿用官方測試範例。<code>python-dotenv</code> 不是官方文件指定的套件，是本文為了方便讀 <code>.env</code> 加上的；也可以改用系統環境變數。記得把 <code>.env</code> 加進 <code>.gitignore</code>。</div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="s5">
+  <h2><span class="num sim">5</span>模擬環境登入<span class="tag sim">模擬</span></h2>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code><span class="kw">import</span> os
+<span class="kw">import</span> shioaji <span class="kw">as</span> sj
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+load_dotenv()
+
+api = sj.Shioaji(simulation=<span class="kw">True</span>)   <span class="cm"># 一定要寫 simulation=True，不寫預設是正式環境</span>
+accounts = api.login(
+    api_key=os.environ[<span class="st">"API_KEY"</span>],
+    secret_key=os.environ[<span class="st">"SECRET_KEY"</span>],
+)
+<span class="fn">print</span>(accounts)            <span class="cm"># 帳戶清單：StockAccount / FutureAccount ...</span>
+<span class="fn">print</span>(api.stock_account)   <span class="cm"># 預設證券帳戶</span>
+<span class="fn">print</span>(api.futopt_account)  <span class="cm"># 預設期貨帳戶（沒開期貨戶就沒有）</span>
+
+api.logout()</code></pre></div>
+  <ul>
+    <li><code>login()</code> 回傳帳戶清單，每個帳戶有 <code>person_id</code>、<code>broker_id</code>、<code>account_id</code>、<code>signed</code>、<code>username</code>。</li>
+    <li>有多個帳戶時，可以用 <code>api.set_default_account(accounts[1])</code> 切換預設帳戶。</li>
+    <li>出現「<b>Sign data is timeout</b>」：先校正電腦時鐘，或調大 <code>login(..., receive_window=60000)</code>（預設 30000 毫秒）。</li>
+  </ul>
+  <div class="note warn"><b>注意：</b><code>sj.Shioaji()</code> 不帶參數時<b>預設是正式環境</b>。練習時一定要寫 <code>simulation=True</code>。</div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="s6">
+  <h2><span class="num sim">6</span>模擬下單（股票）<span class="tag sim">模擬</span></h2>
+  <p>以下是完整可執行的範例：用 2890（永豐金）<b>平盤價限價買 1 張</b>，看回報、查委託狀態，最後刪單、登出。</p>
+  <div class="code"><span class="lang">PYTHON · sim_order.py</span><button class="copy">複製</button><pre><code><span class="kw">import</span> os
+<span class="kw">import</span> time
+<span class="kw">import</span> shioaji <span class="kw">as</span> sj
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+load_dotenv()
+api = sj.Shioaji(simulation=<span class="kw">True</span>)
+
+<span class="cm"># 1) 先設定委託/成交回報 callback（要在下單前設定，否則可能收不到）</span>
+<span class="fn">@api.on_order</span>
+<span class="kw">def</span> <span class="fn">order_cb</span>(stat, msg):
+    <span class="fn">print</span>(<span class="st">"[回報]"</span>, stat, msg)
+
+<span class="cm"># 2) 登入</span>
+api.login(
+    api_key=os.environ[<span class="st">"API_KEY"</span>],
+    secret_key=os.environ[<span class="st">"SECRET_KEY"</span>],
+)
+
+<span class="cm"># 3) 取得商品合約</span>
+contract = api.contracts.get(<span class="st">"2890"</span>)
+<span class="fn">print</span>(contract)   <span class="cm"># 可看到 reference（平盤價）、limit_up、limit_down 等</span>
+
+<span class="cm"># 4) 建立委託單</span>
+order = sj.StockOrder(
+    action=sj.Action.Buy,                  <span class="cm"># Buy / Sell</span>
+    price=contract.reference,              <span class="cm"># 用平盤價，避免超出漲跌幅</span>
+    quantity=<span class="st">1</span>,                            <span class="cm"># 整股單位是「張」，1 = 1000 股</span>
+    price_type=sj.StockPriceType.LMT,      <span class="cm"># LMT 限價 / MKT 市價</span>
+    order_type=sj.OrderType.ROD,           <span class="cm"># ROD / IOC / FOK</span>
+    order_lot=sj.StockOrderLot.Common,     <span class="cm"># Common 整股（模擬不支援零股）</span>
+    order_cond=sj.StockOrderCond.Cash,     <span class="cm"># Cash 現股 / MarginTrading 融資 / ShortSelling 融券</span>
+    account=api.stock_account,
+)
+
+<span class="cm"># 5) 送單</span>
+trade = api.place_order(contract, order)
+time.sleep(<span class="st">1</span>)
+
+<span class="cm"># 6) 查委託狀態</span>
+api.update_status(api.stock_account)
+<span class="fn">print</span>(<span class="st">"委託狀態："</span>, trade.status.status)   <span class="cm"># PendingSubmit / Submitted / Filled / Failed ...</span>
+
+<span class="kw">for</span> t <span class="kw">in</span> api.list_trades():
+    <span class="fn">print</span>(t.contract.code, t.order.action, t.order.price, t.status.status)
+
+<span class="cm"># 7) 刪單（還沒成交才刪得掉）</span>
+api.cancel_order(trade)
+time.sleep(<span class="st">1</span>)
+api.update_status(api.stock_account)
+<span class="fn">print</span>(<span class="st">"刪單後："</span>, trade.status.status)     <span class="cm"># 預期 Cancelled</span>
+
+api.logout()</code></pre></div>
+
+  <h3>委託狀態說明</h3>
+  <table>
+    <tr><th>狀態</th><th>意思</th></tr>
+    <tr><td><code>PendingSubmit</code> / <code>PreSubmitted</code></td><td>傳送中、預約單</td></tr>
+    <tr><td><code>Submitted</code></td><td>已送達交易所，等待成交</td></tr>
+    <tr><td><code>PartFilled</code> / <code>Filled</code></td><td>部分成交 / 全部成交</td></tr>
+    <tr><td><code>Cancelled</code></td><td>已刪單</td></tr>
+    <tr><td><code>Failed</code></td><td>失敗（看回報訊息修正後重下）</td></tr>
+    <tr><td><code>Inactive</code></td><td>無效</td></tr>
+  </table>
+
+  <h3>其他常用操作</h3>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code>api.update_order(trade=trade, price=<span class="st">27.2</span>)   <span class="cm"># 改價</span>
+api.update_order(trade=trade, qty=<span class="st">1</span>)        <span class="cm"># 減量（只能減不能加）</span>
+api.list_positions(api.stock_account)         <span class="cm"># 模擬庫存</span>
+api.list_profit_loss(api.stock_account)       <span class="cm"># 模擬已實現損益</span></code></pre></div>
+
+  <div class="note info"><b>回報與狀態的小提醒：</b>
+    <ul>
+      <li>新登入時 <code>list_trades()</code> 是空的，先呼叫 <code>api.update_status()</code> 才會有資料。</li>
+      <li>1.7.6 版起，<code>trade</code> 會隨委託事件自動更新；較舊版本要自己呼叫 <code>update_status</code>。</li>
+      <li>callback 可能收到<b>重複事件</b>，可以用 <code>msg["event_id"]</code> 去除重複。</li>
+      <li>盤前預約單要到交易日 08:30 才會收到事件。</li>
+    </ul>
+  </div>
+  <div class="note warn"><b>模擬環境不支援：</b>零股（含盤中零股）與興櫃股票的下單。</div>
+  <div class="note tbd"><b>待確認：</b>官方文件沒有寫模擬環境的撮合規則（成交條件）、開放時段，也沒寫行情是即時還是延遲。如果下單後一直沒成交，不一定是程式錯，可以先在盤中用接近市價的價格試試。</div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="s7">
+  <h2><span class="num sim">7</span>查行情<span class="tag opt">選用</span></h2>
+  <h3>快照（一次查多檔，盤後分析用）</h3>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code>contracts = [api.contracts.get(<span class="st">"2330"</span>), api.contracts.get(<span class="st">"2317"</span>)]
+snapshots = api.snapshots(contracts)   <span class="cm"># 每次最多 500 檔</span>
+<span class="kw">for</span> s <span class="kw">in</span> snapshots:
+    <span class="fn">print</span>(s.code, s.close, s.change_price, s.total_volume)</code></pre></div>
+  <h3>即時訂閱（盤中用）</h3>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code><span class="kw">from</span> shioaji <span class="kw">import</span> TickSTKv1, Exchange
+
+<span class="fn">@api.on_tick_stk_v1</span>()
+<span class="kw">def</span> <span class="fn">on_tick</span>(exchange: Exchange, tick: TickSTKv1):
+    <span class="fn">print</span>(tick.code, tick.datetime, tick.close, tick.volume)
+
+contract = api.contracts.get(<span class="st">"2890"</span>)
+api.subscribe(contract, quote_type=sj.QuoteType.Tick)     <span class="cm"># 另有 BidAsk / Quote / KBar</span>
+<span class="cm"># ... 程式持續執行期間會一直收到 tick ...</span>
+api.unsubscribe(contract, quote_type=sj.QuoteType.Tick)</code></pre></div>
+  <div class="note info"><b>建議：</b>盤中要即時資料請用<b>訂閱</b>，不要用迴圈一直呼叫 <code>snapshots</code>、<code>ticks</code>、<code>kbars</code>，那樣會吃流量又會撞到次數限制。即時訂閱不計入流量。行情只在交易時段推送。</div>
+  <div class="note tbd"><b>待確認：</b><code>TickSTKv1</code>、<code>Exchange</code> 的 import 路徑是依官方範例的型別標註寫的，若匯入失敗可以拿掉型別標註，或改從 <code>shioaji.constant</code> 匯入。</div>
+</section>
+
+<!-- 8 -->
+<section class="step" id="s8">
+  <h2><span class="num sim">8</span>完成 API 測試報告（開通正式環境的前提）<span class="tag sim">模擬</span></h2>
+  <p>新用戶<b>第一次</b>使用正式環境前，必須在模擬環境完成以下測試：</p>
+  <table>
+    <tr><th>項目</th><th>做什麼</th><th>需要的帳戶</th></tr>
+    <tr><td>登入測試</td><td><code>api.login(...)</code></td><td>—</td></tr>
+    <tr><td>證券下單測試</td><td><code>api.place_order(...)</code> 下一筆股票單</td><td>證券戶</td></tr>
+    <tr><td>期貨下單測試</td><td><code>api.place_order(...)</code> 下一筆期貨單</td><td>期貨戶（沒開期貨戶就跳過）</td></tr>
+  </table>
+  <h3>測試規則</h3>
+  <ul>
+    <li><b>時段</b>：週一到週五 08:00–20:00。其中 <b>18:00–20:00 只接受台灣 IP</b>；08:00–18:00 沒有限制。</li>
+    <li><b>版本</b>：shioaji ≥ 1.2。</li>
+    <li>證券和期貨的下單測試<b>至少間隔 1 秒</b>。</li>
+    <li>測試前要先完成<a href="#s2">步驟 2 的簽署</a>，API Key 要有「交易」權限。</li>
+    <li>回傳狀態是 <code>PendingSubmit</code> 或 <code>Submitted</code> 就代表成功；<code>Failed</code> 要修正後重下。</li>
+  </ul>
+  <p>步驟 6 的 <code>sim_order.py</code> 就包含登入＋證券下單，可以直接當證券測試。期貨測試的寫法如下：</p>
+  <div class="code"><span class="lang">PYTHON · 期貨下單測試</span><button class="copy">複製</button><pre><code>contract = api.contracts.get(<span class="st">"TXFR1"</span>)    <span class="cm"># 台指期近月</span>
+order = sj.FuturesOrder(
+    action=sj.Action.Buy,
+    price=contract.reference,
+    quantity=<span class="st">1</span>,
+    price_type=sj.FuturesPriceType.LMT,
+    order_type=sj.OrderType.ROD,
+    octype=sj.FuturesOCType.Auto,          <span class="cm"># 自動判斷新倉/平倉</span>
+    account=api.futopt_account,
+)
+trade = api.place_order(contract, order)
+api.update_status()
+<span class="fn">print</span>(trade.status.status)</code></pre></div>
+  <h3>確認是否通過</h3>
+  <ol>
+    <li>測試完等<b>約 5 分鐘</b>讓系統審核。</li>
+    <li>到簽署中心查看：<a href="https://www.sinotrade.com.tw/newweb/signCenter/S_openAPI/" target="_blank">證券</a>／<a href="https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/" target="_blank">期貨</a>。</li>
+    <li>或用 <code>simulation=False</code> 登入，看帳戶清單裡的 <code>signed=True</code>。</li>
+  </ol>
+  <div class="note info"><b>補充：</b>如果只用 Shioaji，不需要做「T4 測試」。</div>
+  <div class="note tbd"><b>待確認：</b>官方「測試流程範例」頁的程式在模擬模式裡也呼叫了 <code>api.activate_ca(...)</code>；但「憑證」頁說只用模擬模式可以略過憑證。如果測試沒過，可以先照步驟 9 下載憑證，在測試程式登入後加上 <code>activate_ca</code> 再測一次。</div>
+</section>
+
+<!-- 9 -->
+<section class="step" id="s9">
+  <h2><span class="num">9</span>進入正式環境<span class="tag prod">正式</span></h2>
+  <h3>下載憑證</h3>
+  <ul>
+    <li><b>方法一（推薦，跨平台）</b>：到 <a href="https://www.sinotrade.com.tw/newweb/PythonAPIKey/" target="_blank">API 管理頁面</a>點「下載憑證」，把 <code>.pfx</code> 放到程式讀得到的位置。</li>
+    <li><b>方法二（限 Windows）</b>：從理財網下載 eleader 匯出憑證。</li>
+  </ul>
+  <h3>啟用憑證並下單</h3>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code>api = sj.Shioaji(simulation=<span class="kw">False</span>)   <span class="cm"># ⚠ 正式環境，下單會真的成交</span>
+api.login(
+    api_key=os.environ[<span class="st">"API_KEY"</span>],
+    secret_key=os.environ[<span class="st">"SECRET_KEY"</span>],
+)
+result = api.activate_ca(
+    ca_path=os.environ[<span class="st">"CA_CERT_PATH"</span>],     <span class="cm"># Windows 路徑用 / 或 \\，不要用單一個 \</span>
+    ca_passwd=os.environ[<span class="st">"CA_PASSWORD"</span>],
+    person_id=<span class="st">"你的身分證字號"</span>,
+)
+<span class="fn">print</span>(result)   <span class="cm"># True 代表成功</span>
+<span class="fn">print</span>(api.get_ca_expiretime(<span class="st">"你的身分證字號"</span>))   <span class="cm"># 憑證到期日</span></code></pre></div>
+  <div class="note warn"><b>上正式環境前：</b>
+    <ul>
+      <li>程式錯誤造成的損失由自己承擔。迴圈寫錯可能一次送出大量委託，請在程式裡設<b>單筆金額上限</b>和<b>每日下單次數上限</b>。</li>
+      <li>先用最小數量、遠離市價的限價單驗證流程，確認刪單正常再上真實策略。</li>
+      <li>當沖、融資融券等交易資格要另外申請，API 不會因此自動開通。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="step" id="s10">
+  <h2><span class="num">10</span>使用限制</h2>
+  <table>
+    <tr><th>類別</th><th>限制</th></tr>
+    <tr><td>行情查詢<br><small>snapshots、ticks、kbars、credit_enquires、short_stock_sources</small></td><td>每 10 秒 50 次；盤中 <code>ticks</code> ≤ 10 次、<code>kbars</code> ≤ 270 次</td></tr>
+    <tr><td>帳務查詢<br><small>list_positions、list_profit_loss、account_balance、margin…</small></td><td>每 5 秒 25 次</td></tr>
+    <tr><td>委託<br><small>place_order、update_status、cancel_order…</small></td><td>每 10 秒 250 次</td></tr>
+    <tr><td>訂閱數</td><td><code>api.subscribe()</code> ≤ 200 檔</td></tr>
+    <tr><td>連線數</td><td>同一身分證最多 5 條（每次 <code>login()</code> 算一條）</td></tr>
+    <tr><td>登入次數</td><td>每天 ≤ 1000 次</td></tr>
+    <tr><td>每日流量（股票）</td><td>近 30 日 API 成交金額 0 → 500MB；1 元～1 億 → 2GB；超過 1 億 → 10GB<br>交易日 08:00 重置；用 <code>api.usage()</code> 查剩餘流量</td></tr>
+  </table>
+  <div class="note warn"><b>超過限制的後果：</b>流量超過上限，行情查詢會回空值；次數超過上限，暫停服務 1 分鐘；多次違規可能<b>封鎖 IP 與帳號</b>。<br>建議：一個程式只登入一次、用 callback 取代一直查 <code>update_status</code>、盤中用訂閱取代輪詢。</div>
+</section>
+
+<!-- checklist -->
+<section class="step" id="s11">
+  <h2><span class="num">✓</span>檢查清單</h2>
+  <ul class="checklist">
+    <li>已開永豐銀行＋永豐金證券帳戶（要練期貨的話也開期貨戶）</li>
+    <li>已在簽署中心簽好證券（和期貨）API 文件</li>
+    <li>已建立 API Key，勾選「交易」權限，Secret Key 已保存</li>
+    <li>已安裝 shioaji ≥ 1.2，<code>.env</code> 已加進 <code>.gitignore</code></li>
+    <li>模擬登入成功，看得到 <code>stock_account</code></li>
+    <li>模擬下單回傳 <code>PendingSubmit</code> 或 <code>Submitted</code>，也成功刪單</li>
+    <li>在週一到週五 08:00–20:00 完成 API 測試，約 5 分鐘後確認 <code>signed=True</code></li>
+    <li>已下載憑證、<code>activate_ca</code> 回傳 True（要上正式環境時）</li>
+  </ul>
+</section>
+
+<section class="step" id="ref">
+  <h2><span class="num">📎</span>參考連結（官方文件）</h2>
+  <ul>
+    <li><a href="https://sinotrade.github.io/zh/" target="_blank">Shioaji 官方文件首頁</a></li>
+    <li><a href="https://sinotrade.github.io/zh/tutor/prepare/open_account/" target="_blank">開戶</a>｜<a href="https://sinotrade.github.io/zh/tutor/prepare/token/" target="_blank">API Key 與憑證</a>｜<a href="https://sinotrade.github.io/zh/tutor/prepare/terms/" target="_blank">服務條款與 API 測試</a>｜<a href="https://sinotrade.github.io/zh/tutor/prepare/example_testing_flow/" target="_blank">測試流程範例</a></li>
+    <li><a href="https://sinotrade.github.io/zh/env_setup/python/" target="_blank">環境設定</a>｜<a href="https://sinotrade.github.io/zh/tutor/login/" target="_blank">登入</a>｜<a href="https://sinotrade.github.io/zh/tutor/simulation/" target="_blank">模擬模式</a></li>
+    <li><a href="https://sinotrade.github.io/zh/tutor/order/Stock/" target="_blank">證券下單</a>｜<a href="https://sinotrade.github.io/zh/tutor/order/UpdateStatus/" target="_blank">更新委託狀態</a>｜<a href="https://sinotrade.github.io/zh/tutor/callback/orderdeal_event/" target="_blank">委託成交回報</a></li>
+    <li><a href="https://sinotrade.github.io/zh/tutor/market_data/snapshot/" target="_blank">市場快照</a>｜<a href="https://sinotrade.github.io/zh/tutor/market_data/streaming/stocks/" target="_blank">即時行情訂閱</a>｜<a href="https://sinotrade.github.io/zh/tutor/limit/" target="_blank">使用限制</a></li>
+  </ul>
+  <footer>本文依 2026-12-21 讀取的官方文件整理，程式碼尚未實際執行驗證；標示「待確認」的部分官方文件沒有寫清楚。官方文件改版時以官方為準。</footer>
+</section>
+
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const text = btn.parentElement.querySelector('pre').innerText;
+    navigator.clipboard.writeText(text).then(()=>{
+      btn.textContent='已複製'; setTimeout(()=>btn.textContent='複製',1500);
+    });
+  });
+});
+</script>
+</body>
+</html>
