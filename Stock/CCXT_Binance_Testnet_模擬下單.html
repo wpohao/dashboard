@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCXT + Binance Testnet 從 API Key 到模擬下單</title>
+<meta name="description" content="用 GitHub 帳號登入 Binance 測試網，以虛擬資金練習比特幣程式交易：查行情、查餘額、限價單、刪單、市價單、常見錯誤與交易規則。">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5d6778; --line:#e3e6ec;
+    --accent:#b07d00; --accent-soft:#fff6dc; --dark:#181a20; --blue:#1f5fbf; --blue-soft:#eaf1fc;
+    --warn:#a35b00; --warn-soft:#fff5e5; --ok:#1d7a46; --ok-soft:#e8f6ee; --red:#c62828; --red-soft:#fdecec;
+    --code-bg:#1e2430; --code-ink:#e6e9ef;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:32px}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr}.toc{position:static!important}}
+  header.hero{grid-column:1/-1;background:linear-gradient(135deg,#181a20,#3a3220);color:#fff;border-radius:16px;padding:32px 36px;border-bottom:4px solid #f0b90b}
+  header.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:.5px}
+  header.hero h1 em{font-style:normal;color:#f0b90b}
+  header.hero p{margin:0;opacity:.92}
+  header.hero .meta{margin-top:14px;font-size:13px;opacity:.8}
+  .toc{position:sticky;top:20px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 14px;font-size:14px}
+  .toc b{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:1px}
+  .toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--ink);text-decoration:none}
+  .toc a:hover{background:var(--accent-soft);color:var(--accent)}
+  main{min-width:0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+  .flow span.hl{border-color:#f0b90b;background:var(--accent-soft);color:#7a5600}
+  .flow i{font-style:normal;color:var(--muted);align-self:center}
+  section.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:20px;scroll-margin-top:16px}
+  section.step h2{margin:0 0 12px;font-size:21px;display:flex;align-items:center;gap:12px}
+  .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--dark);color:#f0b90b;display:grid;place-items:center;font-size:16px}
+  .tag{font-size:12px;font-weight:normal;border-radius:6px;padding:1px 8px;margin-left:auto;background:#eef0f3;color:var(--muted)}
+  h3{font-size:17px;margin:20px 0 6px}
+  ol,ul{padding-left:22px;margin:6px 0}
+  li{margin:3px 0}
+  a{color:var(--blue)}
+  code{font-family:Consolas,"Cascadia Code",monospace;font-size:.9em;background:#f0f2f5;padding:1px 6px;border-radius:4px}
+  .code{position:relative;margin:12px 0}
+  .code pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:28px 18px 16px;overflow:auto;font:14px/1.6 Consolas,"Cascadia Code",monospace}
+  .code pre code{background:none;padding:0;color:inherit;font-size:inherit}
+  .code .lang{position:absolute;top:8px;left:14px;font-size:11px;color:#8b95a7;letter-spacing:1px}
+  .copy{position:absolute;top:8px;right:8px;border:0;background:#394254;color:#dfe4ec;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
+  .copy:hover{background:#4b5569}
+  .cm{color:#7f8ea3}.kw{color:#ff8fa3}.st{color:#a5d6a7}.fn{color:#82b1ff}
+  .note{border-radius:10px;padding:12px 16px;margin:12px 0;font-size:15px}
+  .note.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+  .note.info{background:var(--blue-soft);border-left:4px solid var(--blue)}
+  .note.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+  .note.danger{background:var(--red-soft);border-left:4px solid var(--red)}
+  .note.tbd{background:#f3f0fb;border-left:4px solid #6a4fb3}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f3f5f8}
+  .checklist li{list-style:none;margin-left:-22px}
+  .checklist li::before{content:"☐ ";color:var(--accent)}
+  footer{color:var(--muted);font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>CCXT ＋ Binance <em>Testnet</em>：從 API Key 到模擬下單</h1>
+  <p>不用註冊 Binance、不用入金，用 GitHub 帳號登入測試網，拿虛擬資金練習比特幣程式交易</p>
+  <div class="meta">整理日期：2026-12-21｜CCXT 4.5.98（已在本機實測公開 API）｜依據：testnet.binance.vision、Binance 開發者文件、CCXT 文件</div>
+</header>
+
+<nav class="toc">
+  <b>目錄</b>
+  <a href="#s0">0. 先選練習環境</a>
+  <a href="#s1">1. 申請 Testnet API Key</a>
+  <a href="#s2">2. 安裝環境</a>
+  <a href="#s3">3. 連線與查行情</a>
+  <a href="#s4">4. 查餘額</a>
+  <a href="#s5">5. 模擬下單</a>
+  <a href="#s6">6. 常見錯誤</a>
+  <a href="#s7">7. 交易規則（下單門檻）</a>
+  <a href="#s8">8. 改用 Demo Trading</a>
+  <a href="#s9">9. 走向正式環境</a>
+  <a href="#s10">檢查清單</a>
+  <a href="#ref">參考連結</a>
+</nav>
+
+<main>
+
+<div class="flow">
+  <span>GitHub 登入 Testnet</span><i>→</i><span>產生 API Key</span><i>→</i><span>安裝 ccxt</span><i>→</i>
+  <span class="hl">set_sandbox_mode(True)</span><i>→</i><span>查餘額／行情</span><i>→</i><span>限價單→刪單</span><i>→</i><span>市價單→成交紀錄</span>
+</div>
+
+<div class="note info"><b>和股票 API 的差別：</b>不用簽文件、不用做測試報告、不用憑證。有 API Key 就能下單，而且<b>24 小時都能交易</b>。也因為門檻低，正式環境的安全設定（第 9 步）要自己做好。</div>
+
+<!-- 0 -->
+<section class="step" id="s0">
+  <h2><span class="num">0</span>先選練習環境</h2>
+  <p>Binance 有兩種免費的模擬環境，API Key <b>不能互通</b>，也不能拿正式環境的 Key 來用：</p>
+  <table>
+    <tr><th></th><th>Spot Testnet（本文主線）</th><th>Demo Trading</th></tr>
+    <tr><td>網址</td><td>testnet.binance.vision</td><td>demo.binance.com</td></tr>
+    <tr><td>登入</td><td><b>GitHub 帳號</b>，不用 Binance 帳號</td><td>需要 Binance 帳號（不用完成 KYC）</td></tr>
+    <tr><td>價格／訂單簿</td><td><b>獨立</b>於真實市場，價格可能差很多</td><td>接近真實市場</td></tr>
+    <tr><td>交易規則</td><td>大致與正式環境相同</td><td>與正式環境完全相同</td></tr>
+    <tr><td>餘額重置</td><td>約<b>每月</b>自動清空，不會預先通知</td><td>隨時可在介面上手動重置</td></tr>
+    <tr><td>CCXT 切換方式</td><td><code>set_sandbox_mode(True)</code></td><td><code>enable_demo_trading(True)</code></td></tr>
+  </table>
+  <div class="note ok"><b>建議：</b>先用 <b>Testnet</b> 練習 API 怎麼呼叫（門檻最低）；想測策略在接近真實的價格下表現如何，再改用 <a href="#s8">Demo Trading</a>，程式只要改一行。</div>
+</section>
+
+<!-- 1 -->
+<section class="step" id="s1">
+  <h2><span class="num">1</span>申請 Testnet API Key</h2>
+  <ol>
+    <li>打開 <a href="https://testnet.binance.vision/" target="_blank">testnet.binance.vision</a>，點「<b>Log In with GitHub</b>」。</li>
+    <li>登入後產生 API Key。最簡單的是用網站直接產生的 <b>HMAC</b> 金鑰（另外也支援自己產生的 RSA、Ed25519 金鑰）。</li>
+    <li>把 <b>API Key</b> 和 <b>Secret Key</b> 存起來，等一下放進 <code>.env</code>。</li>
+  </ol>
+  <ul>
+    <li>登入後帳戶會自動拿到多種幣的<b>虛擬餘額</b>，不能轉入或轉出。</li>
+    <li>測試網約每月重置一次：訂單會被清空，餘額會重新發放。</li>
+    <li>只能用現貨 <code>/api</code> 端點，<code>/sapi</code>（例如充提幣、理財）在測試網不能用。</li>
+  </ul>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s2">
+  <h2><span class="num">2</span>安裝環境</h2>
+  <p>CCXT 在 PyPI 上標示支援 Python 3.10–3.14。</p>
+  <div class="code"><span class="lang">SHELL · uv</span><button class="copy">複製</button><pre><code>uv init crypto-lab
+cd crypto-lab
+uv add ccxt python-dotenv truststore</code></pre></div>
+  <div class="code"><span class="lang">SHELL · pip</span><button class="copy">複製</button><pre><code>pip install ccxt python-dotenv truststore</code></pre></div>
+  <h3>建立 .env</h3>
+  <div class="code"><span class="lang">.ENV</span><button class="copy">複製</button><pre><code>BINANCE_API_KEY=你的Testnet_API_Key
+BINANCE_SECRET=你的Testnet_Secret_Key</code></pre></div>
+  <div class="note info"><b>套件說明：</b><code>python-dotenv</code> 用來讀 <code>.env</code>；<code>truststore</code> 讓 Python 改用 Windows 的憑證存放區驗證 HTTPS，原因見下方。記得把 <code>.env</code> 加進 <code>.gitignore</code>。</div>
+  <div class="note warn"><b>電腦有裝防毒軟體的 HTTPS 掃描時：</b>Python 可能會連線失敗。實測沒加 <code>truststore</code> 時，CCXT 回報的是 <code>NetworkError</code>，看起來像交易所掛了。程式一開頭加上這兩行就能解決：
+    <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code><span class="kw">import</span> truststore
+truststore.inject_into_ssl()</code></pre></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="step" id="s3">
+  <h2><span class="num">3</span>連線測試網並查行情（不需要 Key）</h2>
+  <div class="code"><span class="lang">PYTHON · market.py</span><button class="copy">複製</button><pre><code><span class="kw">import</span> truststore; truststore.inject_into_ssl()
+<span class="kw">import</span> ccxt
+
+exchange = ccxt.binance()
+exchange.set_sandbox_mode(<span class="kw">True</span>)      <span class="cm"># 切到測試網，要在建立後馬上呼叫</span>
+
+ticker = exchange.fetch_ticker(<span class="st">"BTC/USDT"</span>)
+<span class="fn">print</span>(<span class="st">"最新價："</span>, ticker[<span class="st">"last"</span>])
+
+<span class="cm"># K 線：[時間戳(ms), 開, 高, 低, 收, 量]</span>
+ohlcv = exchange.fetch_ohlcv(<span class="st">"BTC/USDT"</span>, <span class="st">"1h"</span>, limit=<span class="st">5</span>)
+<span class="kw">for</span> ts, o, h, l, c, v <span class="kw">in</span> ohlcv:
+    <span class="fn">print</span>(exchange.iso8601(ts), o, h, l, c, v)</code></pre></div>
+  <div class="note ok"><b>實測：</b>2026-12-21 執行 <code>set_sandbox_mode(True)</code> 後，CCXT 連到 <code>https://testnet.binance.vision/api/v3</code>，<code>fetch_ticker</code> 與 <code>fetch_ohlcv</code> 都正常回傳。測試網的 BTC 價格和真實市場<b>不一樣</b>，這是正常的。</div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s4">
+  <h2><span class="num">4</span>登入並查餘額</h2>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code><span class="kw">import</span> truststore; truststore.inject_into_ssl()
+<span class="kw">import</span> os
+<span class="kw">import</span> ccxt
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+load_dotenv()
+
+exchange = ccxt.binance({
+    <span class="st">"apiKey"</span>: os.environ[<span class="st">"BINANCE_API_KEY"</span>],
+    <span class="st">"secret"</span>: os.environ[<span class="st">"BINANCE_SECRET"</span>],
+    <span class="st">"options"</span>: {<span class="st">"adjustForTimeDifference"</span>: <span class="kw">True</span>},  <span class="cm"># 自動校正電腦時鐘誤差</span>
+})
+exchange.set_sandbox_mode(<span class="kw">True</span>)
+
+balance = exchange.fetch_balance()
+<span class="kw">for</span> coin <span class="kw">in</span> [<span class="st">"USDT"</span>, <span class="st">"BTC"</span>, <span class="st">"ETH"</span>]:
+    <span class="fn">print</span>(coin, balance.get(coin, {}).get(<span class="st">"free"</span>))</code></pre></div>
+  <ul>
+    <li><code>free</code> 是可用餘額，<code>used</code> 是掛單凍結中，<code>total</code> 是兩者合計。</li>
+    <li>CCXT 預設已開啟 <code>enableRateLimit</code>，會自動控制請求頻率（實測預設值為 True）。</li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section class="step" id="s5">
+  <h2><span class="num">5</span>模擬下單</h2>
+  <p>完整流程：查價 → 掛一張<b>不會成交</b>的限價買單 → 查掛單 → 刪單 → 用市價買一點點 → 查成交紀錄。每筆大約 10 USDT。</p>
+  <div class="code"><span class="lang">PYTHON · testnet_order.py</span><button class="copy">複製</button><pre><code><span class="kw">import</span> truststore; truststore.inject_into_ssl()
+<span class="kw">import</span> os
+<span class="kw">import</span> ccxt
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+load_dotenv()
+
+exchange = ccxt.binance({
+    <span class="st">"apiKey"</span>: os.environ[<span class="st">"BINANCE_API_KEY"</span>],
+    <span class="st">"secret"</span>: os.environ[<span class="st">"BINANCE_SECRET"</span>],
+    <span class="st">"options"</span>: {<span class="st">"adjustForTimeDifference"</span>: <span class="kw">True</span>},
+})
+exchange.set_sandbox_mode(<span class="kw">True</span>)          <span class="cm"># ⚠ 一定要有這行，否則會連到正式環境</span>
+exchange.load_markets()
+
+symbol = <span class="st">"BTC/USDT"</span>
+last = exchange.fetch_ticker(symbol)[<span class="st">"last"</span>]
+<span class="fn">print</span>(<span class="st">"最新價："</span>, last)
+
+<span class="cm"># ── 1) 限價買單：掛在市價 9 折，不會立刻成交 ──</span>
+price  = <span class="fn">float</span>(exchange.price_to_precision(symbol, last * <span class="st">0.9</span>))
+amount = <span class="fn">float</span>(exchange.amount_to_precision(symbol, <span class="st">10</span> / price))   <span class="cm"># 約 10 USDT</span>
+
+order = exchange.create_order(symbol, <span class="st">"limit"</span>, <span class="st">"buy"</span>, amount, price)
+<span class="fn">print</span>(<span class="st">"下單："</span>, order[<span class="st">"id"</span>], order[<span class="st">"status"</span>], amount, <span class="st">"@"</span>, price)   <span class="cm"># status = open</span>
+
+<span class="cm"># ── 2) 查目前掛單 ──</span>
+<span class="kw">for</span> o <span class="kw">in</span> exchange.fetch_open_orders(symbol):
+    <span class="fn">print</span>(<span class="st">"掛單中："</span>, o[<span class="st">"id"</span>], o[<span class="st">"side"</span>], o[<span class="st">"amount"</span>], o[<span class="st">"price"</span>])
+
+<span class="cm"># ── 3) 刪單 ──</span>
+exchange.cancel_order(order[<span class="st">"id"</span>], symbol)
+<span class="fn">print</span>(<span class="st">"刪單後："</span>, exchange.fetch_order(order[<span class="st">"id"</span>], symbol)[<span class="st">"status"</span>])   <span class="cm"># canceled</span>
+
+<span class="cm"># ── 4) 市價買單：會立刻成交 ──</span>
+mkt = exchange.create_order(symbol, <span class="st">"market"</span>, <span class="st">"buy"</span>, amount)
+<span class="fn">print</span>(<span class="st">"市價單："</span>, mkt[<span class="st">"status"</span>], <span class="st">"成交量"</span>, mkt[<span class="st">"filled"</span>], <span class="st">"均價"</span>, mkt[<span class="st">"average"</span>])
+
+<span class="cm"># ── 5) 查最近成交紀錄 ──</span>
+<span class="kw">for</span> t <span class="kw">in</span> exchange.fetch_my_trades(symbol, limit=<span class="st">5</span>):
+    <span class="fn">print</span>(t[<span class="st">"datetime"</span>], t[<span class="st">"side"</span>], t[<span class="st">"amount"</span>], <span class="st">"@"</span>, t[<span class="st">"price"</span>], <span class="st">"手續費"</span>, t[<span class="st">"fee"</span>])</code></pre></div>
+
+  <h3>create_order 參數</h3>
+  <table>
+    <tr><th>參數</th><th>說明</th></tr>
+    <tr><td><code>symbol</code></td><td>交易對，CCXT 統一寫法是 <code>"BTC/USDT"</code>（有斜線）</td></tr>
+    <tr><td><code>type</code></td><td><code>"limit"</code> 限價／<code>"market"</code> 市價</td></tr>
+    <tr><td><code>side</code></td><td><code>"buy"</code>／<code>"sell"</code></td></tr>
+    <tr><td><code>amount</code></td><td>數量，單位是<b>前面那個幣</b>（BTC），不是 USDT</td></tr>
+    <tr><td><code>price</code></td><td>限價單的價格；市價單不用填</td></tr>
+    <tr><td><code>params</code></td><td>交易所專屬參數，例如 <code>{"timeInForce": "IOC"}</code></td></tr>
+  </table>
+  <div class="note info"><b>訂單狀態：</b><code>open</code> 掛單中、<code>closed</code> 全部成交、<code>canceled</code> 已取消。部分成交時狀態仍是 <code>open</code>，要看 <code>filled</code> 和 <code>remaining</code>。</div>
+  <div class="note tbd"><b>待確認：</b>下單、刪單、查餘額這些需要 API Key 的程式碼，我只確認了 CCXT 4.5.98 的函式簽章，<b>沒有用真的 Key 執行過</b>。第一次執行請一段一段跑。</div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="s6">
+  <h2><span class="num">6</span>常見錯誤</h2>
+  <table>
+    <tr><th>CCXT 例外</th><th>常見原因</th><th>處理</th></tr>
+    <tr><td><code>AuthenticationError</code></td><td>Key 錯誤；或 Key 和環境對不上（例如拿 Testnet Key 連正式環境、忘了 <code>set_sandbox_mode</code>）</td><td>確認 Key 來源與切換的環境一致</td></tr>
+    <tr><td><code>InvalidNonce</code></td><td>電腦時鐘不準（Timestamp outside recvWindow）</td><td>校正系統時間，或加 <code>adjustForTimeDifference</code></td></tr>
+    <tr><td><code>InvalidOrder</code></td><td>違反交易規則：金額太小、小數位數不對、價格超出範圍</td><td>見第 7 步，用 <code>*_to_precision</code> 處理</td></tr>
+    <tr><td><code>InsufficientFunds</code></td><td>餘額不足</td><td>Testnet 等每月重置；Demo 可以手動重置</td></tr>
+    <tr><td><code>RateLimitExceeded</code></td><td>請求太頻繁</td><td>不要關掉 <code>enableRateLimit</code>，減少輪詢</td></tr>
+    <tr><td><code>NetworkError</code></td><td>網路問題，或防毒軟體攔截 HTTPS</td><td>加上 <code>truststore</code>（第 2 步）</td></tr>
+  </table>
+  <div class="code"><span class="lang">PYTHON · 錯誤處理範例</span><button class="copy">複製</button><pre><code><span class="kw">try</span>:
+    order = exchange.create_order(symbol, <span class="st">"limit"</span>, <span class="st">"buy"</span>, amount, price)
+<span class="kw">except</span> ccxt.InsufficientFunds <span class="kw">as</span> e:
+    <span class="fn">print</span>(<span class="st">"餘額不足："</span>, e)
+<span class="kw">except</span> ccxt.InvalidOrder <span class="kw">as</span> e:
+    <span class="fn">print</span>(<span class="st">"訂單不合規則："</span>, e)
+<span class="kw">except</span> ccxt.AuthenticationError <span class="kw">as</span> e:
+    <span class="fn">print</span>(<span class="st">"金鑰問題："</span>, e)
+<span class="kw">except</span> ccxt.NetworkError <span class="kw">as</span> e:
+    <span class="fn">print</span>(<span class="st">"網路問題："</span>, e)</code></pre></div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="s7">
+  <h2><span class="num">7</span>交易規則（下單門檻）</h2>
+  <p>Binance 每個交易對都有 filters，不符合就會被拒絕：</p>
+  <table>
+    <tr><th>規則</th><th>意思</th><th>CCXT 對應</th></tr>
+    <tr><td><code>PRICE_FILTER</code></td><td>價格必須是 tickSize 的倍數，且介於上下限</td><td><code>price_to_precision()</code>、<code>market["limits"]["price"]</code></td></tr>
+    <tr><td><code>LOT_SIZE</code></td><td>數量必須是 stepSize 的倍數，且介於上下限</td><td><code>amount_to_precision()</code>、<code>market["limits"]["amount"]</code></td></tr>
+    <tr><td><code>NOTIONAL</code> / <code>MIN_NOTIONAL</code></td><td>價格 × 數量必須 ≥ 最低金額</td><td><code>market["limits"]["cost"]["min"]</code></td></tr>
+  </table>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code>m = exchange.market(<span class="st">"BTC/USDT"</span>)
+<span class="fn">print</span>(m[<span class="st">"limits"</span>])      <span class="cm"># amount / price / cost 的上下限</span>
+<span class="fn">print</span>(m[<span class="st">"precision"</span>])   <span class="cm"># 數量與價格的最小單位</span></code></pre></div>
+  <div class="note ok"><b>實測（2026-12-21，測試網 BTC/USDT）：</b>數量最小單位 0.00001 BTC、價格最小單位 0.01、<b>最低下單金額 5 USDT</b>。<code>amount_to_precision(0.0001234567)</code> 回傳 <code>0.00012</code>，<code>price_to_precision(12345.678912)</code> 回傳 <code>12345.68</code>。規則可能變動，每次以 <code>load_markets()</code> 的結果為準。</div>
+</section>
+
+<!-- 8 -->
+<section class="step" id="s8">
+  <h2><span class="num">8</span>改用 Demo Trading（價格接近真實市場）</h2>
+  <ol>
+    <li>登入 Binance 帳號（不用完成 KYC），進入 Demo Trading。</li>
+    <li>在 <a href="https://demo.binance.com/en/my/settings/api-management" target="_blank">Demo 的 API 管理頁</a>點「Create API」產生金鑰。</li>
+    <li>程式把 <code>set_sandbox_mode(True)</code> 換成下面這行，其餘不用改：</li>
+  </ol>
+  <div class="code"><span class="lang">PYTHON</span><button class="copy">複製</button><pre><code>exchange.enable_demo_trading(<span class="kw">True</span>)   <span class="cm"># 連到 https://demo-api.binance.com</span></code></pre></div>
+  <ul>
+    <li>Demo 的交易規則和正式環境完全一樣，餘額可以隨時在介面「資產 → 現貨 → 重置」（要先取消所有掛單）。</li>
+    <li>Demo 只開放給部分國家或地區，現貨 Demo 不支援交易機器人與跟單。</li>
+    <li>官方提醒：在 Demo 有效的策略，不代表在真實市場也有效（滑價、流動性都不同）。</li>
+  </ul>
+  <div class="note ok"><b>實測：</b><code>enable_demo_trading(True)</code> 後 CCXT 連到 <code>https://demo-api.binance.com/api/v3</code>，公開行情正常回傳，價格與真實市場接近。</div>
+</section>
+
+<!-- 9 -->
+<section class="step" id="s9">
+  <h2><span class="num">9</span>走向正式環境前</h2>
+  <div class="note danger"><b>正式環境下單會動用真錢。</b>拿掉 <code>set_sandbox_mode</code> 或 <code>enable_demo_trading</code>，換成正式 Key，程式就會真的交易。</div>
+  <h3>API Key 安全設定</h3>
+  <ul>
+    <li><b>只開讀取和現貨交易，不要開提領。</b>Binance 文件沒有直接這樣寫，這是一般的安全做法：Key 外洩時，對方最多亂下單，提不走資產。</li>
+    <li><b>一定要設 IP 白名單。</b>Binance 強烈建議：除了唯讀以外的權限都要搭配 IP 限制；沒限制 IP 的系統產生 Key 只能唯讀；要開提領權限必須設 IP 限制。</li>
+    <li>申請正式 Key 需要先開啟兩步驟驗證（2FA）、完成身分驗證，並入金到現貨帳戶啟用帳戶。</li>
+    <li>Key 放在 <code>.env</code> 或密碼管理器，絕對不要上傳到 GitHub。外洩就立刻到 API 管理頁刪除。</li>
+  </ul>
+  <h3>程式防呆</h3>
+  <ul>
+    <li>設定<b>單筆金額上限</b>、<b>每日下單次數上限</b>，超過就停止程式。</li>
+    <li>先用最小金額跑一陣子，確認下單、刪單、錯誤處理都正常。</li>
+    <li>虛擬貨幣 24 小時交易、沒有漲跌幅限制，程式出錯可能在你睡覺時持續虧損。</li>
+  </ul>
+  <div class="note tbd"><b>台灣使用者要注意（待確認）：</b>台灣對虛擬資產服務業者有登記與管理制度，法規仍在演進。境外交易所在台灣的服務與合規狀態可能變動，使用前請查最新公告；虛擬貨幣獲利的稅務也和股票不同，金額較大時建議諮詢專業人士。</div>
+</section>
+
+<!-- checklist -->
+<section class="step" id="s10">
+  <h2><span class="num">✓</span>檢查清單</h2>
+  <ul class="checklist">
+    <li>已用 GitHub 登入 testnet.binance.vision，取得 API Key 與 Secret Key</li>
+    <li>已安裝 ccxt、python-dotenv、truststore；<code>.env</code> 已加進 <code>.gitignore</code></li>
+    <li>程式有 <code>set_sandbox_mode(True)</code>，<code>fetch_ticker</code> 能回傳價格</li>
+    <li><code>fetch_balance</code> 能看到虛擬 USDT / BTC 餘額</li>
+    <li>限價單成功掛出（<code>open</code>），並成功刪單（<code>canceled</code>）</li>
+    <li>市價單成交（<code>closed</code>），<code>fetch_my_trades</code> 看得到紀錄</li>
+    <li>加上錯誤處理，試過故意下一筆低於 5 USDT 的單，看到 <code>InvalidOrder</code></li>
+  </ul>
+</section>
+
+<section class="step" id="ref">
+  <h2><span class="num">📎</span>參考連結</h2>
+  <ul>
+    <li><a href="https://testnet.binance.vision/" target="_blank">Binance Spot Test Network</a></li>
+    <li><a href="https://developers.binance.com/docs/binance-spot-api-docs/demo-mode/general-info" target="_blank">Binance Demo Mode 說明</a>｜<a href="https://www.binance.com/en/support/faq/detail/9be58f73e5e14338809e3b705b9687dd" target="_blank">Demo Trading FAQ</a></li>
+    <li><a href="https://developers.binance.com/docs/binance-spot-api-docs/filters" target="_blank">Binance 交易規則 Filters</a>｜<a href="https://www.binance.com/en/support/faq/detail/360002502072" target="_blank">如何建立 API Key</a></li>
+    <li><a href="https://docs.ccxt.com/" target="_blank">CCXT 文件</a>｜<a href="https://docs.ccxt.com/docs/exchanges/binance" target="_blank">CCXT Binance 頁</a>｜<a href="https://pypi.org/project/ccxt/" target="_blank">PyPI ccxt</a></li>
+  </ul>
+  <footer>本文依 2026-12-21 讀取的官方文件整理。標「實測」的部分已用 CCXT 4.5.98 在本機執行過（只測公開 API，未使用 API Key）；需要 Key 的下單流程尚未實際執行。標「待確認」的部分請自行查證。</footer>
+</section>
+
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const text = btn.parentElement.querySelector('pre').innerText;
+    navigator.clipboard.writeText(text).then(()=>{
+      btn.textContent='已複製'; setTimeout(()=>btn.textContent='複製',1500);
+    });
+  });
+});
+</script>
+</body>
+</html>
