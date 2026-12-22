@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal Agent Network 構想整理</title>
+<meta name="description" content="每個人有自己的 Personal Agent，團隊有一個 Group Agent，讓會議上談好的脈絡完整傳到執行的人手上。含可互動架構圖、情境播放、權限設計、第一版範圍與風險。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light}
+:root{
+  --paper:#ECF0EF; --panel:#F8FAF9; --ink:#13262A; --ink-2:#465B60; --ink-3:#83959A; --rule:#C3CFCE; --grid:#DCE4E2;
+  --http:#465B60; --mq:#7A3FA3; --data:#5E7078; --ext:#C0560B;
+  --bad:#B42318; --bad-wash:rgba(180,35,24,.07);
+  --fix:#13795B; --fix-wash:rgba(19,121,91,.08);
+  --warn:#9A6200; --warn-wash:rgba(154,98,0,.09);
+  --sel:#2F4FB0; --sel-wash:rgba(47,79,176,.08);
+  --c-cl:#5F6F75; --c-gw:#13262A; --c-biz:#1E6E7A; --c-plat:#2F4FB0; --c-infra:#6B7480; --c-ext:#C0560B;
+  --shadow:0 1px 0 rgba(19,38,42,.05),0 10px 28px rgba(19,38,42,.12);
+  --f-head:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,"Noto Sans TC",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#0E1719; --panel:#152124; --ink:#E0E9E8; --ink-2:#A1B2B4; --ink-3:#6A7C80; --rule:#2A3A3D; --grid:#192528;
+    --http:#A1B2B4; --mq:#C38BEA; --data:#8D9EA6; --ext:#FF9147;
+    --bad:#F27C70; --bad-wash:rgba(242,124,112,.1);
+    --fix:#4CC59A; --fix-wash:rgba(76,197,154,.1);
+    --warn:#E3B457; --warn-wash:rgba(227,180,87,.1);
+    --sel:#93A6FF; --sel-wash:rgba(147,166,255,.1);
+    --c-cl:#9AABAF; --c-gw:#E0E9E8; --c-biz:#4FC0CF; --c-plat:#93A6FF; --c-infra:#A3ADB8; --c-ext:#FF9147;
+    --shadow:0 1px 0 rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#0E1719; --panel:#152124; --ink:#E0E9E8; --ink-2:#A1B2B4; --ink-3:#6A7C80; --rule:#2A3A3D; --grid:#192528;
+  --http:#A1B2B4; --mq:#C38BEA; --data:#8D9EA6; --ext:#FF9147;
+  --bad:#F27C70; --bad-wash:rgba(242,124,112,.1);
+  --fix:#4CC59A; --fix-wash:rgba(76,197,154,.1);
+  --warn:#E3B457; --warn-wash:rgba(227,180,87,.1);
+  --sel:#93A6FF; --sel-wash:rgba(147,166,255,.1);
+  --c-cl:#9AABAF; --c-gw:#E0E9E8; --c-biz:#4FC0CF; --c-plat:#93A6FF; --c-infra:#A3ADB8; --c-ext:#FF9147;
+  --shadow:0 1px 0 rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font:15px/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1260px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px;display:flex;flex-direction:column;gap:22px}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--grid);padding:0 .3em;border-radius:3px;overflow-wrap:anywhere}
+h1,h2,h3{text-wrap:balance;margin:0}
+h1{font:900 clamp(26px,4vw,36px)/1.25 var(--f-head);letter-spacing:.01em}
+h2{font:700 21px/1.35 var(--f-head)}
+.eyebrow{font:500 12px/1 var(--f-mono);letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase}
+.lede{max-width:68ch;color:var(--ink-2);margin:0}
+header{display:flex;flex-direction:column;gap:12px}
+.verdicts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--ink-2)}
+.verdicts b{color:var(--ink);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+
+/* 控制列 */
+.ctl{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.ctl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl-label{font:500 12px var(--f-mono);color:var(--ink-3);width:4.5em;flex:none;letter-spacing:.06em}
+.chip{font:500 13px var(--f-body);border:1px solid var(--rule);background:transparent;color:var(--ink-2);border-radius:999px;padding:3px 12px;cursor:pointer;line-height:1.6}
+.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip.k-bad[aria-pressed="true"]{background:var(--bad);border-color:var(--bad)}
+.chip.k-mq[aria-pressed="true"]{background:var(--mq);border-color:var(--mq)}
+.chip.k-ext[aria-pressed="true"]{background:var(--ext);border-color:var(--ext)}
+.chip.view-a[aria-pressed="true"]{background:var(--fix);border-color:var(--fix)}
+.chip:focus-visible,.icon-btn:focus-visible,.node:focus-visible,.link-btn:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.caption{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;border-top:1px dashed var(--rule);padding-top:10px;min-height:2.6em}
+.caption .step{font:700 12px var(--f-mono);color:var(--sel);white-space:nowrap}
+.caption .text{flex:1 1 320px;min-width:0;color:var(--ink)}
+.player{display:flex;gap:6px;flex-wrap:wrap}
+.icon-btn{font:500 12px var(--f-body);border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:4px;padding:2px 10px;cursor:pointer}
+.icon-btn:hover{border-color:var(--ink-3)}
+
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:6px}
+
+/* 架構圖 */
+.stage-scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background-color:var(--panel);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.stage{position:relative;width:1216px;height:530px;margin:0 auto}
+svg.edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.edge{fill:none;stroke-linecap:round;transition:stroke-opacity .2s,stroke-width .2s;stroke-opacity:.5}
+.edge.k-http{stroke:var(--http);stroke-width:1.3}
+.edge.k-mq{stroke:var(--mq);stroke-width:1.6}
+.edge.k-data{stroke:var(--data);stroke-width:1.2;stroke-dasharray:5 4}
+.edge.k-ext{stroke:var(--ext);stroke-width:1.4}
+.edge.k-bad{stroke:var(--bad);stroke-width:1.7;stroke-dasharray:4 3;stroke-opacity:.45}
+.edge.k-fix{stroke:var(--fix);stroke-width:2.2;stroke-opacity:.7}
+.edge.off-view{display:none}
+.edge.f-off{stroke-opacity:.035}
+.stage.focus .edge{stroke-opacity:.06}
+.stage.focus .edge.trail{stroke-opacity:.5}
+.stage .edge.hot{stroke-opacity:1;stroke-width:2.4}
+.pk{fill:var(--ink);stroke:var(--panel);stroke-width:1.2}
+.lane{position:absolute;top:10px;font:700 13px var(--f-body);color:var(--ink);letter-spacing:.04em;display:flex;flex-direction:column;line-height:1.35}
+.lane small{font:400 11px var(--f-mono);color:var(--ink-3);letter-spacing:0}
+.node{position:absolute;height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:4px 8px 4px 20px;text-align:left;cursor:pointer;color:var(--ink);font:600 12.5px/1.3 var(--f-body);display:flex;flex-direction:column;justify-content:center;transition:opacity .2s,border-color .2s,box-shadow .2s;box-shadow:0 1px 0 rgba(19,38,42,.04)}
+.node::before{content:"";position:absolute;left:8px;top:9px;width:6px;height:6px;background:var(--c);border-radius:1px}
+.node .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font:400 10.5px/1.3 var(--f-mono);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.branch{border-style:dashed;border-color:var(--warn)}
+.node.gw{border-width:1.5px;border-color:var(--ink-2);background:var(--paper);justify-content:flex-start;padding-top:10px}
+.node.gw .l{font-size:13.5px}
+.node.gw .s{white-space:normal}
+.node:hover{border-color:var(--ink-3)}
+.stage.focus .node{opacity:.3}
+.stage.focus .node.on{opacity:1}
+.stage.focus .node.sel{opacity:1;border-color:var(--sel);box-shadow:0 0 0 2px var(--sel-wash),var(--shadow)}
+.hint{font-size:12.5px;color:var(--ink-3);margin:-14px 0 0}
+
+/* 詳情卡 */
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 28px;position:relative}
+.card .close{position:absolute;top:12px;right:12px}
+.card h3{font:700 19px/1.3 var(--f-head);padding-right:4em}
+.card .head{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.card .repo{font:400 12px var(--f-mono);color:var(--ink-3);overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:500 11.5px var(--f-mono);border:1px solid var(--rule);border-radius:3px;padding:0 6px;color:var(--ink-2)}
+.tag.bad{color:var(--bad);border-color:currentColor;background:var(--bad-wash)}
+.tag.warn{color:var(--warn);border-color:currentColor;background:var(--warn-wash)}
+.tag.mq{color:var(--mq);border-color:currentColor}
+.card .key{margin:0;color:var(--ink)}
+.facts{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink-2)}
+.rel h4{margin:0 0 6px;font:500 12px var(--f-mono);color:var(--ink-3);letter-spacing:.08em}
+.links{display:flex;flex-direction:column;gap:4px}
+.link-btn{all:unset;cursor:pointer;font-size:13px;color:var(--ink);display:flex;gap:8px;align-items:baseline;border-radius:3px;padding:1px 2px}
+.link-btn:hover .n{text-decoration:underline}
+.link-btn .k{font:500 10.5px var(--f-mono);flex:none;width:3.6em;color:var(--ink-3)}
+.link-btn .k.mq{color:var(--mq)} .link-btn .k.bad{color:var(--bad)} .link-btn .k.ext{color:var(--ext)} .link-btn .k.fix{color:var(--fix)}
+.link-btn .d{color:var(--ink-3);font-size:12.5px}
+.empty{color:var(--ink-3);font-size:13px}
+
+/* 區段 */
+.sec{display:flex;flex-direction:column;gap:12px;padding-top:14px;border-top:1px solid var(--rule)}
+.sec-head{display:flex;flex-direction:column;gap:4px}
+.sec-head .key{margin:0;color:var(--ink-2);max-width:72ch}
+.table-scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:860px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--grid)}
+th{font:500 12px var(--f-mono);color:var(--ink-3);letter-spacing:.06em;background:var(--paper);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--ink-3);font-size:12px}
+td.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+td .warn{color:var(--warn)} td .bad{color:var(--bad)}
+
+.notes{font-size:13.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:6px}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+
+@media (max-width:720px){
+  .card{grid-template-columns:1fr}
+  .ctl-label{width:100%}
+  .item{padding:12px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+.sec p,.sec li{color:var(--ink)}
+tbody+tbody tr:first-child>*{border-top:2px solid var(--rule)}
+/* 本文件補充 */
+body{margin:0}
+.node.out{opacity:.35}
+.sec>ul.toc{list-style:none;margin:0;padding:0;display:flex;flex-flow:row wrap;gap:4px 20px;font-size:14px;max-width:none}
+a{color:var(--sel);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.sec{padding-top:28px;margin-top:16px;scroll-margin-top:12px}
+.sec h3{font:700 16px/1.5 var(--f-body);margin-top:14px}
+.sec p,.sec>ul,.sec>ol{margin:0;max-width:72ch}
+.sec>ul,.sec>ol{padding-left:1.5em;display:flex;flex-direction:column;gap:4px}
+tbody th{font:700 13.5px/1.65 var(--f-body);color:var(--ink);letter-spacing:0;background:transparent;border-bottom:1px solid var(--grid)}
+tr:last-child th{border-bottom:0} thead th{border-bottom:1px solid var(--rule)}
+.c-g{color:var(--c-biz)!important;font-weight:700}.c-p{color:var(--c-plat)!important;font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.cols>div{min-width:0}.cols h3{margin:0 0 8px}
+pre{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;overflow-x:auto;font:12.5px/1.65 var(--f-mono)}
+dl.msg{margin:0;background:var(--fix-wash);border:1px solid var(--fix);border-radius:6px;padding:12px 14px;font-size:14px}
+dl.msg dt{font-weight:700;color:var(--fix)} dl.msg dd{margin:0 0 6px} dl.msg dd:last-child{margin-bottom:0}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+@media print{*{print-color-adjust:exact!important}.stage-scroll,.table-scroll{overflow:visible}tr{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">構想整理 · 2026-12-18</span>
+    <h1>Personal Agent Network 構想整理</h1>
+    <p class="lede">每個人有自己的 Personal Agent，團隊有一個 Group Agent。它們讓會議上談好的事完整傳到執行的人手上，也讓執行時發現的問題傳得回來。</p>
+  </header>
+
+  <div class="ctl" role="region" aria-label="架構圖控制">
+    <div class="ctl-row" id="views"><span class="ctl-label">檢視</span></div>
+    <div class="ctl-row" id="kinds"><span class="ctl-label">連線</span></div>
+    <div class="ctl-row" id="scenarios"><span class="ctl-label">情境</span></div>
+    <div class="caption" aria-live="polite">
+      <span class="step" id="capStep">總覽</span>
+      <span class="text" id="capText"></span>
+      <div class="player" id="player" hidden>
+        <button class="icon-btn" id="pPrev" type="button">上一步</button>
+        <button class="icon-btn" id="pPlay" type="button">暫停</button>
+        <button class="icon-btn" id="pNext" type="button">下一步</button>
+        <button class="icon-btn" id="pStop" type="button">結束</button>
+      </div>
+    </div>
+  </div>
+
+  <ul class="legend" aria-label="圖例">
+    <li><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--fix)" stroke-width="2.2"/></svg>協作：任務分派與回報</li>
+    <li><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--http)" stroke-width="1.4"/></svg>呼叫：指令與流程</li>
+    <li><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--data)" stroke-width="1.4" stroke-dasharray="5 4"/></svg>脈絡：讀寫記憶與紀錄</li>
+    <li><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--ext)" stroke-width="1.6"/></svg>外部服務</li>
+    <li><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/></svg>管制：需本人授權或確認</li>
+    <li><svg width="34" height="12" aria-hidden="true"><rect x="1" y="1" width="32" height="10" rx="2" fill="none" stroke="var(--warn)" stroke-dasharray="3 2"/></svg>依任務動態建立</li>
+  </ul>
+
+  <div class="stage-scroll" id="scroller">
+    <div class="stage" id="stage"><svg class="edges" id="edges" viewBox="0 0 1216 530" aria-hidden="true"><g id="eg"></g><g id="pg"></g></svg></div>
+  </div>
+  <p class="hint">點節點看說明與上下游，或點「情境」逐步播放。畫面較窄時，可在框內左右滑動。</p>
+
+  <aside class="card" id="card" hidden aria-live="polite">
+    <button class="icon-btn close" id="cardClose" type="button">關閉</button>
+    <div class="head">
+      <h3 id="cTitle"></h3>
+      <div class="repo" id="cRepo"></div>
+      <div class="tags" id="cTags"></div>
+      <p class="key" id="cDesc"></p>
+    </div>
+    <ul class="facts" id="cFacts"></ul>
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <div class="rel"><h4>從哪裡來</h4><div class="links" id="cUp"></div></div>
+      <div class="rel"><h4>往哪裡去</h4><div class="links" id="cDown"></div></div>
+    </div>
+  </aside>
+
+  <section class="sec" id="what">
+    <h2>這個構想在解決什麼</h2>
+    <p>討論從 AR 和桌面寵物開始，但一路推到最後，真正成形的是另一件事：<strong>工作在人與人之間傳遞時，脈絡會掉。</strong></p>
+    <p>會議上談好的原因和限制，到了執行的人手上常常只剩一句「請開發 API」。執行的人發現問題，又要靠自己想起該通知誰。這個構想用兩種 Agent 補上這兩段：Group Agent 保管大家共同的脈絡，Personal Agent 把脈絡轉成本人能用的內容，再把本人的狀況帶回去。</p>
+    <p>所以寵物、語音、AR 都是入口，可以替換。不能替換的是兩種 Agent 之間的往返。</p>
+  </section>
+
+  <section class="sec" id="why">
+    <h2>三個決定，撐起整個架構</h2>
+    <p>對話裡的設計很多，但大多能從這三個決定推出來。</p>
+
+    <h3>1. 兩種 Agent 對不同的對象負責</h3>
+    <p>Group Agent 對專案目標負責，Personal Agent 對它的主人負責。兩者立場不同，所以必須是不同的 Agent，各有自己的 Hooks、Rules、Skills。</p>
+    <ul>
+      <li>Group Agent 不能由某個人的 Agent 兼任，否則那個人等於掌控全隊。</li>
+      <li>複製 Agent 時只複製引擎和人格設定。記憶屬於主人，不跟著走。</li>
+      <li>一個人可以帶同一個 Agent 加入多個團隊，各團隊的資料互相隔離。</li>
+      <li>兩種 Agent 都不負最終責任。需求、期限、接不接工作，仍由人決定。</li>
+    </ul>
+
+    <h3>2. 傳遞的是脈絡，不只是任務</h3>
+    <p>一個任務至少要讓人答得出三個問題：為什麼做、跟誰有關、怎樣算完成。缺了任何一個，執行的人還是得回頭問，Group Agent 就只是換了形式的派工單。</p>
+    <ul>
+      <li>往返必須是雙向的。執行時才發現的問題，要能回到 Group 並改變計畫。</li>
+      <li>需求必須有版本。否則一改需求，就沒人知道誰還在照舊版做。</li>
+    </ul>
+
+    <h3>3. 能做到，不代表有權做</h3>
+    <p>整個架構有兩道關卡，用的是同一個原則：</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>關卡</th><th>位置</th><th>管什麼</th><th>例子</th></tr></thead>
+      <tbody>
+        <tr><th>Permission Layer</th><td>Personal 與 Group 之間</td><td>哪些資訊可以出去</td><td>「延遲兩天」可以，「私人行程」不行</td></tr>
+        <tr><th>Permission Manager</th><td>Agent 與電腦之間</td><td>哪些操作可以執行</td><td>看 Git 紀錄可以，刪分支要先問</td></tr>
+      </tbody>
+    </table></div>
+    <p>Hook、Rule 和關卡的分工是：<strong>Hook 決定何時該處理，Rule 決定該怎麼處理，關卡負責擋下不該通過的。</strong>只寫 Rule 不夠，因為 Rule 靠 Agent 遵守，關卡則不管 Agent 怎麼判斷都有效。</p>
+    <p>這也回答了「團隊與個人事項能不能都由 Group Agent 掌握」：可以掌握工作的<strong>狀態</strong>，不能掌握背後的<strong>私事</strong>。</p>
+  </section>
+
+  <section class="sec" id="story">
+    <h2>用一個專案走一遍</h2>
+    <p>假設 A 做後端、B 做前端、D 負責需求。重點看中間兩欄：同一時刻，兩種 Agent 知道的事情不一樣。</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>時刻</th><th>發生什麼</th><th>Group Agent 知道</th><th>只有 A 的 Agent 知道</th><th>由人決定</th></tr></thead>
+      <tbody>
+        <tr><th>會議結束</th><td>Group Agent 整理出需求 v1.0，列出未決問題</td><td>目標、限制、各方責任</td><td>（尚未參與）</td><td>負責人與各單位確認需求</td></tr>
+        <tr><th>分派</th><td>A 收到 API 任務，B 收到前端任務，並標明 B 要等 A</td><td>誰做什麼、誰在等誰</td><td>A 的做事習慣、手上其他工作</td><td>A 接不接、何時能完成</td></tr>
+        <tr><th>動工前</th><td>A 和自己的 Agent 討論，發現現有資料庫結構不支援需求</td><td>還不知道</td><td>技術疑點與 A 的想法</td><td>A 決定如何提出</td></tr>
+        <tr><th>回報</th><td>Group Agent 判斷 B 和 D 也受影響，提出變更建議</td><td>問題與影響範圍</td><td>討論過程</td><td>負責人確認，需求更新為 v1.1</td></tr>
+        <tr><th>延遲</th><td>A 因私人行程要晚兩天；Group Agent 建議 B 先用 Mock API 整合</td><td>晚兩天、會影響前端</td><td>私人行程</td><td>A 是否說明原因；負責人是否調整順序</td></tr>
+      </tbody>
+    </table></div>
+    <p>如果沒有這套系統，第三和第四步最容易出事：A 可能自己繞過問題，B 和 D 到整合時才發現。這正是它該證明自己有用的地方。</p>
+  </section>
+
+  <section class="sec" id="scope">
+    <h2>功能很多，其實是五類</h2>
+    <p>對話列了幾十項功能。按「依賴什麼」歸類後，先後順序就清楚了。順序是整理時的建議。</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>類別</th><th>包含</th><th>依賴</th><th>建議順序與理由</th></tr></thead>
+      <tbody>
+        <tr><th>整理</th><td>會議紀錄、需求、待辦、知識查詢、週報</td><td>資料進得來</td><td><strong>第一版</strong>，先限定在會議與任務。沒有它，後面都沒有脈絡可用</td></tr>
+        <tr><th>協調</th><td>拆解、分派、找瓶頸、通知受影響的人、互相審查</td><td>兩種 Agent 與資訊關卡</td><td><strong>第一版</strong>。這是與一般 AI 助理最大的不同</td></tr>
+        <tr><th>執行</th><td>開程式、操作瀏覽器、Git、查 Log</td><td>工具與操作關卡</td><td><strong>第二步</strong>。對個人很實用，但市面上已有同類產品，不足以證明這個構想</td></tr>
+        <tr><th>主動留意</th><td>異常告警、每日簡報、停滯提醒</td><td>穩定的資料來源與排程</td><td><strong>第三步</strong>。判斷不準時，主動提醒只會變成干擾</td></tr>
+        <tr><th>呈現</th><td>寵物、語音、成長系統、手機 AR</td><td>前面有內容可呈現</td><td><strong>最後</strong>。若你的目的是作品的趣味，可以獨立先做</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="sec" id="mvp">
+    <h2>第一版做什麼</h2>
+    <p>對話前段說先做寵物，後段說先驗證協作閉環，兩者衝突。建議選後者，因為它驗證的是整個構想成不成立。以下範圍也是整理時的建議：</p>
+    <div class="table-scroll"><table>
+      <tbody>
+        <tr><th>要做</th><td>一個 Group Agent、兩到三位成員的 Personal Agent、一份真實的會議紀錄，全程文字介面</td></tr>
+        <tr><th>走完</th><td>會議紀錄 → 需求 → 人確認 → 分派 → 個人討論 → 回報問題 → 更新需求 → 通知受影響的人</td></tr>
+        <tr><th>先不做</th><td>語音、寵物、AR、操作電腦、多團隊、技能商店</td></tr>
+        <tr><th>算成功</th><td>成員拿到任務後，不必回頭問「為什麼做、怎樣算完成」；一個人回報問題後，受影響的人都收到通知；私人內容沒有出現在 Group</td></tr>
+        <tr><th>算失敗</th><td>人花在修正 Agent 整理結果上的時間，比自己開會後寫任務還多</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="sec" id="risk">
+    <h2>對話沒談到的風險</h2>
+    <p>這幾點是整理時的判斷，原對話沒有討論。</p>
+    <ul>
+      <li><strong>錯誤會被放大。</strong>會議內容一旦理解錯，會同時傳給所有人。對話有安排人員確認需求，但應該明訂為分派前的硬性步驟，不能略過。</li>
+      <li><strong>「原因未公開」本身就洩漏訊息。</strong>對話的範例會把這句話送給 Group，等於告訴大家有事不想說。較好的做法是根本不送這個欄位。</li>
+      <li><strong>掌握負載與進度，很容易被當成監控。</strong>成員應該隨時看得到自己的 Agent 送出了什麼，否則不會放心對它說實話。</li>
+      <li><strong>只有一部分人使用時，效果會大打折扣。</strong>沒有 Agent 的成員，也要能用一般訊息收任務和回報。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="decide">
+    <h2>需要你決定的事</h2>
+    <p>前三題會擋住第一版，後面幾題可以先用預設值。</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>問題</th><th>建議</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><th>會議內容怎麼進來</th><td>先匯入文字紀錄</td><td>最快能開始驗證；錄音和即時參與之後再加</td></tr>
+        <tr><th>三層 Rules 衝突時誰優先</th><td>公司資安 → 個人隱私 → 團隊規範</td><td>團隊可以要求回報狀態，但不能要求交出私事</td></tr>
+        <tr><th>Agent 可以自主到什麼程度</th><td>整理與通知可自動；改需求、改分配、改期限要人確認</td><td>前者做錯容易補救，後者會影響別人的承諾</td></tr>
+      </tbody>
+      <tbody>
+        <tr><th>誰跟使用者說話</th><td>只有主 Agent</td><td>單一窗口，subagent 的結果由它彙整</td></tr>
+        <tr><th>記憶放哪裡</th><td>個人記憶歸主 Agent，專業知識歸各 subagent</td><td>subagent 做完就結束，不該改動長期記憶</td></tr>
+        <tr><th>Agent 歸誰所有</th><td>個人與團隊各自擁有</td><td>符合第一個決定：兩種 Agent 對不同對象負責</td></tr>
+        <tr><th>最終產品方向</th><td>先以 Personal Agent Network 為準</td><td>組織版和技能商店都要建立在它成立之後</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+<script>
+(function(){
+  const SVGNS='http://www.w3.org/2000/svg';
+  const $=id=>document.getElementById(id);
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(tag,cls,text,kids){
+    const n=document.createElement(tag);
+    if(cls) n.className=cls;
+    if(text!=null&&text!=='') n.textContent=text;
+    (kids||[]).forEach(k=>{if(k) n.appendChild(k);});
+    return n;
+  }
+  /* 反引號包住的片段轉成 <code> */
+  function rich(str,tag,cls){
+    const n=document.createElement(tag||'span');
+    if(cls) n.className=cls;
+    String(str).split('`').forEach((part,i)=>{
+      if(!part) return;
+      n.appendChild(i%2?el('code',null,part):document.createTextNode(part));
+    });
+    return n;
+  }
+
+  const COL={cl:{x:12,w:150},biz:{x:204,w:168},gw:{x:414,w:168},plat:{x:624,w:172},infra:{x:838,w:172},ext:{x:1052,w:152}};
+  const LANES=[{c:'cl',t:'人與入口',s:'使用者・會議'},{c:'biz',t:'Group 層',s:'團隊協作中樞'},{c:'gw',t:'權限與共享脈絡',s:'兩層之間的關卡'},{c:'plat',t:'Personal 層',s:'每人一個 Agent'},{c:'infra',t:'執行層',s:'Subagent・工具'},{c:'ext',t:'外部',s:'模型・電腦・資料'}];
+  const row=i=>62+i*56;
+  const KCOL={http:'var(--http)',data:'var(--data)',ext:'var(--ext)',bad:'var(--bad)',fix:'var(--fix)'};
+  const KNAME={http:'呼叫',data:'脈絡',ext:'外部',bad:'管制',fix:'協作'};
+  const CCOL={cl:'var(--c-cl)',gw:'var(--c-gw)',biz:'var(--c-biz)',plat:'var(--c-plat)',infra:'var(--c-infra)',ext:'var(--c-ext)'};
+
+  /* ---------- 節點 ---------- */
+  const N=[
+    {id:'MEM',c:'cl',r:0,l:'團隊成員 A–D',s:'各自的使用者',t:'每位成員只需要跟自己的 Agent 溝通，由它接收任務、討論做法、回報進度',fb:['可以同時加入多個 Group，各 Group 的脈絡、規則與任務彼此隔離','私人事項是否分享，由本人決定']},
+    {id:'PET',c:'cl',r:1,l:'桌面寵物',s:'語音・文字・動畫',t:'使用者看得到的入口。寵物是呈現形式，背後是 Personal Agent',tb:[['入口','']],fb:['以表情、動畫、對話泡泡呈現執行狀態','對話中建議的技術：Tauri 或 Electron、Three.js','未來可延伸成手機 AR，沿用同一套 AI 核心']},
+    {id:'PM',c:'cl',r:3,l:'專案負責人',s:'保有決策權',t:'正式決策、資源分配與責任歸屬都在人身上，Group Agent 只能提出建議',tb:[['人類決策','warn']],fb:['確認正式需求基準與需求變更','確認任務調整方案後，分配才會更新']},
+    {id:'UNIT',c:'cl',r:4,l:'各單位・RD・客戶',s:'需求與限制來源',t:'在 Kick-off 與三方會議中提出需求、限制、責任歸屬與技術條件',fb:['整理後的需求要由相關人員確認，才成為正式基準']},
+    {id:'MEET',c:'cl',r:5,l:'Kick-off・三方會議',s:'閉環的起點',t:'Group Agent 參與會議，把討論內容轉成共同脈絡',tb:[['輸入方式待定','warn']],fb:['待決定：錄音轉文字、匯入會議紀錄，或由 Agent 即時加入']},
+
+    {id:'GA',c:'biz',r:0,h:100,gw:1,l:'Group Agent',s:'協調・拆解・分派・追蹤',t:'團隊協作中樞：建立共同脈絡、拆解並分派任務、整合各方回報、協調衝突',tb:[['不等於專案經理','warn']],fb:['掌握的是工作狀態，不是監控個人的所有行為','未經授權不能變更正式需求、承諾交付日期，或替別人接下工作','是獨立的 Agent，避免某個人的 Agent 掌控整個團隊']},
+    {id:'GHOOK',c:'biz',r:2,l:'Group Hooks',s:'何時觸發',t:'團隊事件發生時，啟動對應流程',fb:['例：會議開始、需求更新、任務完成']},
+    {id:'GRULE',c:'biz',r:3,l:'Group Rules',s:'團隊規範',t:'團隊流程、溝通規範、權限與交付標準',fb:['例：需求異動必須同步所有受影響單位','不直接覆蓋 Personal Rules']},
+    {id:'GSKILL',c:'biz',r:4,l:'Group Skills',s:'團隊能力',t:'Group Agent 可執行的專業能力',fb:['Kick-off、需求分析、任務拆解、跨單位協調']},
+    {id:'GMEM',c:'biz',r:5,l:'Group Memory',s:'協作經驗',t:'保留團隊決策與協作經驗，人員異動時不會跟著離開',fb:['例：為什麼選 MySQL、哪些方案被否決、哪些流程常造成延遲']},
+
+    {id:'PERM',c:'gw',r:0,h:100,gw:1,l:'Permission Layer',s:'是否有權讀取或分享',t:'Group 與 Personal 之間的關卡。Rules 是行為規範，實際存取資料時由這一層做最後檢查',tb:[['能力不等於權限','warn']],fb:['避免 Agent 因為某個 Skill 或任務指示而越權','例：只放行 `task_id`、`status`、`estimated_delay`、`project_impact`']},
+    {id:'AUDIT',c:'gw',r:2,l:'Audit Log',s:'實際做了什麼',t:'記錄誰要求什麼、哪個 Agent 做了什麼',fb:['對外分享與工具執行都應留下紀錄']},
+    {id:'GCTX',c:'gw',r:3,l:'Group Context',s:'需求・決策・進度',t:'授權成員共享的專案脈絡，需求保留版本，不直接覆蓋',fb:['v1.0 最初需求 → v1.1 三方會議後修正 → v1.2 RD 確認技術限制後更新','每個 Agent 都知道自己依據哪個版本執行']},
+    {id:'TCTX',c:'gw',r:4,l:'Task Context',s:'條件・階段・依賴',t:'任務本身的完整脈絡，讓負責人知道為什麼要做、怎樣才算完成',fb:['包含交付物、依賴、期限、驗收條件、限制與未決問題','只開放給任務相關人員']},
+    {id:'ORG',c:'gw',r:6,l:'Organization Rules',s:'資安・合規',t:'公司層級的資安、資料分類與合規要求',tb:[['優先順序待定','warn']],fb:['Personal、Group、Organization 三層衝突時誰優先，尚未定義']},
+
+    {id:'PA',c:'plat',r:0,l:'A 的 Agent',s:'例：後端',t:'A 的主 Agent：接收任務與脈絡，和 A 討論執行方案，再回報 Group',fb:['一般使用時是唯一的溝通窗口，專業工作分派給 subagent','引擎與人格設定可以複製給別人，記憶與私人資料不預設複製']},
+    {id:'PB',c:'plat',r:1,l:'B 的 Agent',s:'例：前端',t:'B 的主 Agent，與 A 使用同一套架構，但有自己的記憶、知識與權限',fb:['例：等待 API 期間，可依 Group Agent 建議先用 Mock API 整合']},
+    {id:'PC',c:'plat',r:2,l:'C 的 Agent',s:'例：QA',t:'C 的主 Agent，負責測試相關任務',fb:['例：測試案例完成後，協助驗證 API 規格']},
+    {id:'PD',c:'plat',r:3,l:'D 的 Agent',s:'例：產品需求',t:'D 的主 Agent，負責需求規格相關任務',fb:['例：RD 回報技術限制時，協助 D 檢視需求調整']},
+    {id:'PHOOK',c:'plat',r:4,l:'Personal Hooks',s:'每人各一套',t:'個人工作事件的觸發條件',fb:['例：`task.deadline_risk` 發生時，分析延遲並準備通知']},
+    {id:'PRULE',c:'plat',r:5,l:'Personal Rules',s:'每人各一套',t:'決定哪些資訊可以分享，以及個人的工作規範',fb:['`private_schedule`：只限本人','`delay_reason`：需本人同意','例：修改程式前先確認影響範圍']},
+    {id:'PSKILL',c:'plat',r:6,l:'Personal Skills',s:'每人各一套',t:'依個人角色具備的專業能力',fb:['例：分析程式架構、估算開發工時']},
+    {id:'PCTX',c:'plat',r:7,l:'Personal Context',s:'記憶・偏好・行程',t:'個人持有的記憶、知識、偏好與私人筆記',tb:[['私人','bad']],fb:['未經本人主動授權，Group Agent 不能取得']},
+
+    {id:'DEV',c:'infra',r:0,branch:1,l:'Development Agent',s:'程式・Git',t:'處理程式碼、Git 與技術問題的 subagent',fb:['任務來了才建立，完成後回傳結果並結束','以任務上下文為主，不任意修改主 Agent 的長期記憶']},
+    {id:'RES',c:'infra',r:1,branch:1,l:'Research Agent',s:'搜尋・整理',t:'負責網路搜尋與資料整理的 subagent',fb:['例：研究 Rust 是否適合這個專案，完成後通知']},
+    {id:'SYS',c:'infra',r:2,branch:1,l:'System Agent',s:'系統・檔案',t:'負責系統操作與檔案管理的 subagent',fb:['例：`app.open`、`file.search`、`shell.execute`']},
+    {id:'KNOW',c:'infra',r:3,branch:1,l:'Knowledge Agent',s:'知識檢索',t:'負責知識庫與文件檢索的 subagent',fb:['例：找出以前研究過的 Cloudflare 與 Cloud Run 比較']},
+    {id:'TOOL',c:'infra',r:4,l:'Tool Registry',s:'統一登記工具',t:'管理所有可用工具，新增 Agent 時只需註冊新能力',fb:['Agent 不直接擁有電腦的全部操作權限']},
+    {id:'PMGR',c:'infra',r:5,l:'Permission Manager',s:'操作權限',t:'執行工具之前檢查操作權限，高風險操作先請使用者確認',tb:[['高風險需確認','bad']],fb:['讀取資訊：依授權自動執行','開啟應用程式：自動執行','修改檔案：依操作範圍授權','刪除資料、對外傳送、高風險命令：必須確認']},
+    {id:'RUN',c:'infra',r:6,l:'Execution Runtime',s:'真正執行',t:'實際開啟程式、執行命令、呼叫 API 的地方',fb:['AI 決定用哪個工具，執行仍由程式控制']},
+
+    {id:'LLM',c:'ext',r:0,l:'AI 模型',s:'LLM API',t:'提供意圖理解、規劃與內容產生',fb:['以呼叫預算與任務期限控制成本，避免 Agent 互相呼叫失控']},
+    {id:'VOICE',c:'ext',r:1,l:'語音服務',s:'辨識・TTS',t:'把語音轉成文字，並讓寵物開口回答',fb:['對話中建議：Whisper 或語音 API']},
+    {id:'PCX',c:'ext',r:5,l:'電腦與應用程式',s:'瀏覽器・Git・檔案',t:'使用者電腦上的程式、檔案與專案',fb:['開啟程式、搜尋檔案、執行 Git']},
+    {id:'DATA',c:'ext',r:6,l:'外部資料與監控',s:'API・DB・Grafana',t:'行事曆、資料庫、API 與監控系統',fb:['只監控使用者授權的來源']}
+  ];
+
+  /* ---------- 連線 (from, to, kind, views, label) ---------- */
+  const E=[];
+  const e=(f,t,k,m,l)=>E.push({f,t,k,m,l:l||''});
+  const P4=['PA','PB','PC','PD'];
+  e('MEM','PET','http','gp','語音、文字指令');
+  e('PET','PA','http','gp','指令與討論');
+  ['PB','PC','PD'].forEach(x=>e('PET',x,'http','g','指令與討論'));
+  e('UNIT','MEET','fix','g','需求、限制、技術條件');
+  e('PM','MEET','fix','g','目標、預期成果');
+  e('MEET','GA','fix','g','會議資訊');
+  e('GA','PM','fix','g','需求基準、進度、調整方案，請負責人確認');
+  e('GA','GHOOK','http','g','事件觸發流程');
+  e('GA','GRULE','http','g','遵守團隊規範');
+  e('GA','GSKILL','http','g','使用團隊能力');
+  e('GA','GMEM','data','g','沉澱協作經驗');
+  e('GA','GCTX','data','g','讀寫需求版本與決策');
+  e('GA','TCTX','data','g','寫入任務條件');
+  e('GA','PERM','fix','g','任務與完整脈絡');
+  P4.forEach(x=>{e('PERM',x,'fix','g','分派任務、通知異動');e(x,'PERM','fix','g','方案、工時、狀態、風險');});
+  e('PERM','GA','fix','g','放行後的工作狀態');
+  e('PERM','AUDIT','data','g','記錄分享內容');
+  e('PERM','GCTX','data','g','檢查授權後提供');
+  e('PERM','TCTX','data','g','檢查授權後提供');
+  e('ORG','PERM','http','g','公司資安與合規限制');
+  P4.forEach(x=>{
+    const m=x==='PA'?'gp':'g';
+    e(x,'PHOOK','http',m,'事件觸發流程');e(x,'PRULE','http',m,'檢查可分享的內容');e(x,'PSKILL','http',m,'使用專業能力');e(x,'PCTX','data',m,'讀寫本人的記憶與偏好');
+  });
+  e('PCTX','PERM','bad','g','私人資料，未經本人授權不放行');
+  e('GA','LLM','ext','g','理解、規劃');
+  ['DEV','RES','SYS','KNOW'].forEach(x=>{e('PA',x,'http','p','依任務建立（B、C、D 相同）');e(x,'TOOL','http','p','申請使用工具');});
+  e('KNOW','PCTX','data','p','檢索個人知識');
+  e('TOOL','PMGR','http','p','檢查操作權限');
+  e('PMGR','RUN','http','p','允許後執行');
+  e('PMGR','PET','bad','p','高風險操作先請使用者確認');
+  e('RUN','PCX','ext','p','開啟、操作、執行');
+  e('RUN','DATA','ext','p','查詢');
+  e('PA','LLM','ext','p','意圖理解、任務規劃');
+  e('PET','VOICE','ext','p','語音轉文字、文字轉語音');
+
+  /* ---------- 情境 ---------- */
+  const S=[
+    {id:'loop',m:'g',name:'從會議到任務回報',steps:[
+      ['UNIT','MEET','各單位與 RD 在 Kick-off、三方會議提出需求、限制與技術條件。'],
+      ['PM','MEET','專案負責人說明目標與預期成果。'],
+      ['MEET','GA','Group Agent 參與會議，整理結論、決策與未決問題。'],
+      ['GA','GCTX','寫入 Group Context，保留需求版本。'],
+      ['GA','PM','請相關人員確認，形成正式需求基準。'],
+      ['GA','TCTX','依職責、Skills、工作負載與相依性拆解任務，附上條件與階段。'],
+      ['GA','PERM','發佈任務，經權限層檢查。'],
+      ['PERM','PA','A 的 Agent 收到任務與整體脈絡；B、C、D 同時收到各自的任務。'],
+      ['PA','PET','A 和自己的 Agent 討論執行方案、風險與工時。'],
+      ['PA','PERM','回報方案、工時、風險與依賴條件。'],
+      ['PERM','GA','Group Agent 整合各方回報，找出衝突。'],
+      ['GA','PM','提出調整方案，經負責人確認後更新分配。']]},
+    {id:'delay',m:'g',name:'A 延遲兩天，私人行程不外流',steps:[
+      ['PA','PHOOK','偵測到 `task.deadline_risk`，Hook 啟動延遲分析。'],
+      ['PA','PCTX','A 的 Agent 知道延遲和私人行程有關。'],
+      ['PCTX','PERM','私人行程只限本人，不會送到 Group。'],
+      ['PA','PRULE','Rules 規定只能分享任務狀態、預估延遲與專案影響；原因需 A 同意。'],
+      ['PA','PERM','送出允許的欄位，由權限層做最後檢查。'],
+      ['PERM','AUDIT','記錄這次分享了什麼。'],
+      ['PERM','GA','Group Agent 收到：API 開發可能延遲 2 天，可能影響前端整合；不含原因，也不提示有未公開的內容。'],
+      ['GA','PM','建議重新評估任務依賴，由負責人決定。']]},
+    {id:'change',m:'g',name:'執行時發現需求有問題',steps:[
+      ['PA','PET','A 和 Agent 討論時，發現現有資料庫結構不支援需求。'],
+      ['PA','PERM','A 的 Agent 協助整理問題並回報。'],
+      ['PERM','GA','Group Agent 判斷是否影響其他任務。'],
+      ['GA','PERM','通知受影響的成員。'],
+      ['PERM','PB','通知 B：前端介接可能要調整。'],
+      ['PERM','PD','通知 D：需求規格需要重新確認。'],
+      ['GA','PM','提出需求變更建議，由相關人員確認。'],
+      ['GA','GCTX','確認後建立新的需求版本，舊版本保留。']]},
+    {id:'grafana',m:'p',name:'「開 Grafana 看昨天的 API 錯誤」',steps:[
+      ['MEM','PET','使用者對寵物說出需求。'],
+      ['PET','VOICE','語音轉成文字。'],
+      ['PET','PA','文字交給主 Agent。'],
+      ['PA','LLM','理解意圖並規劃步驟。'],
+      ['PA','SYS','建立 System Agent 執行任務。'],
+      ['SYS','TOOL','從 Tool Registry 取得可用工具。'],
+      ['TOOL','PMGR','檢查操作權限；開啟程式與讀取資訊可自動執行。'],
+      ['PMGR','RUN','允許後交給 Execution Runtime。'],
+      ['RUN','DATA','開啟 Grafana，查詢 API 日誌。'],
+      ['PA','PET','主 Agent 彙整結果，由寵物用語音與動畫回覆。']]},
+    {id:'git',m:'p',name:'「看看 Git 專案要不要整理」',steps:[
+      ['PET','PA','主 Agent 判斷需要 Git 專業能力。'],
+      ['PA','DEV','建立 Development Agent。'],
+      ['DEV','TOOL','申請 `git.status`、`git.log`。'],
+      ['TOOL','PMGR','讀取類操作，依授權自動執行。'],
+      ['PMGR','RUN','執行檢查。'],
+      ['RUN','PCX','取得分支、提交與未提交變更。'],
+      ['PMGR','PET','若要刪除已合併的分支，先請使用者確認，不擅自處理。']]}
+  ];
+
+  /* ================= 架構圖 ================= */
+  const stage=$('stage'),eg=$('eg'),pg=$('pg');
+  const byId={};
+  LANES.forEach(L=>{
+    const d=el('div','lane',L.t,[el('small',null,L.s)]);
+    d.style.left=COL[L.c].x+'px';stage.appendChild(d);
+  });
+  N.forEach(n=>{
+    const C=COL[n.c];n.x=C.x;n.w=C.w;n.y=row(n.r);n.h=n.h||44;byId[n.id]=n;
+    const b=el('button','node'+(n.gw?' gw':'')+(n.branch?' branch':''),null,[el('span','l',n.l),el('span','s',n.s||'')]);
+    b.type='button';b.style.left=n.x+'px';b.style.top=n.y+'px';b.style.width=n.w+'px';b.style.height=n.h+'px';b.style.setProperty('--c',CCOL[n.c]);
+    b.setAttribute('aria-label',n.l+'，'+(n.s||''));
+    b.addEventListener('click',ev=>{ev.stopPropagation();select(n.id);});
+    stage.appendChild(b);n.el=b;
+  });
+
+  function anchor(A,B){
+    const acy=A.y+A.h/2,bcy=B.y+B.h/2;
+    if(Math.abs(A.x-B.x)<8){
+      const sx=A.x+A.w,ex=B.x+B.w,bulge=24+Math.min(30,Math.abs(bcy-acy)*.2);
+      return 'M'+sx+','+acy+' C'+(sx+bulge)+','+acy+' '+(ex+bulge)+','+bcy+' '+ex+','+bcy;
+    }
+    if(B.x>=A.x+A.w-2){const sx=A.x+A.w,ex=B.x,dx=Math.max(36,(ex-sx)*.5);return 'M'+sx+','+acy+' C'+(sx+dx)+','+acy+' '+(ex-dx)+','+bcy+' '+ex+','+bcy;}
+    const sx=A.x,ex=B.x+B.w,dx=Math.max(36,(sx-ex)*.5);
+    return 'M'+sx+','+acy+' C'+(sx-dx)+','+acy+' '+(ex+dx)+','+bcy+' '+ex+','+bcy;
+  }
+  E.forEach(x=>{
+    const A=byId[x.f],B=byId[x.t];
+    const p=document.createElementNS(SVGNS,'path');
+    p.setAttribute('d',anchor(A,B));p.setAttribute('class','edge k-'+x.k);
+    const ti=document.createElementNS(SVGNS,'title');ti.textContent=A.l+' → '+B.l+'：'+x.l;p.appendChild(ti);
+    eg.appendChild(p);x.p=p;
+  });
+
+  let view='g',kind='all',mode='rest',sc=null,step=0,timer=0,playing=true;
+  const inView=x=>x.m.indexOf(view)>=0;
+  function findEdge(f,t){
+    let x=E.find(y=>inView(y)&&y.f===f&&y.t===t);if(x) return {x,rev:false};
+    x=E.find(y=>inView(y)&&y.f===t&&y.t===f);return x?{x,rev:true}:null;
+  }
+
+  /* 封包動畫 */
+  let packets=[],raf=0;const pool=[];
+  function setPackets(list){
+    packets=[];
+    if(!reduce){
+      list.forEach(it=>{const len=it.x.p.getTotalLength();const dur=Math.max(1.1,len/170);
+        const cnt=len>320?2:1;for(let i=0;i<cnt;i++) packets.push({x:it.x,rev:it.rev,len,dur,off:i/cnt});});
+    }
+    draw(performance.now());
+    if(packets.length&&!raf) raf=requestAnimationFrame(tick);
+  }
+  function draw(now){
+    while(pool.length<packets.length){const c=document.createElementNS(SVGNS,'circle');c.setAttribute('r','3.4');c.setAttribute('class','pk');pg.appendChild(c);pool.push(c);}
+    pool.forEach((c,i)=>{
+      const pk=packets[i];
+      if(!pk){c.setAttribute('visibility','hidden');return;}
+      let t=((now/1000)/pk.dur+pk.off)%1;if(pk.rev) t=1-t;
+      const pt=pk.x.p.getPointAtLength(t*pk.len);
+      c.setAttribute('cx',pt.x.toFixed(1));c.setAttribute('cy',pt.y.toFixed(1));c.setAttribute('visibility','visible');
+      c.style.fill=KCOL[pk.x.k];
+    });
+  }
+  function tick(now){draw(now);raf=packets.length&&!document.hidden?requestAnimationFrame(tick):0;}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&packets.length&&!raf) raf=requestAnimationFrame(tick);});
+
+  function applyFilters(){
+    E.forEach(x=>{
+      x.p.classList.toggle('off-view',!inView(x));
+      const match=kind==='all'||x.k===kind||false;
+      x.p.classList.toggle('f-off',!match);
+    });
+    N.forEach(n=>n.el.classList.toggle('out',!E.some(x=>inView(x)&&(x.f===n.id||x.t===n.id))));
+  }
+  function clearClasses(){
+    stage.classList.remove('focus');
+    N.forEach(n=>n.el.classList.remove('on','sel'));
+    E.forEach(x=>x.p.classList.remove('hot','trail'));
+  }
+  function stopTimer(){clearTimeout(timer);timer=0;}
+
+  function rest(){
+    mode='rest';stopTimer();sc=null;clearClasses();setPackets([]);
+    $('player').hidden=true;$('card').hidden=true;
+    $('capStep').textContent='總覽';
+    $('capText').textContent=view==='g'
+      ?'團隊協作：Group Agent 把會議結論變成任務，經權限層分派給各人的 Agent，再收回狀態與風險。'
+      :'個人助理（以 A 為例）：寵物背後的主 Agent 分派工作給 subagent，工具執行前先檢查權限。';
+    markChips();
+  }
+
+  function select(id){
+    stopTimer();sc=null;mode='sel';clearClasses();markChips();
+    $('player').hidden=true;
+    const n=byId[id];
+    if(n.el.classList.contains('out')){view=view==='g'?'p':'g';kind='all';applyFilters();buildScenarioChips();}
+    stage.classList.add('focus');n.el.classList.add('sel');
+    const ups=[],downs=[],hot=[];
+    E.forEach(x=>{
+      if(!inView(x)) return;
+      if(x.t===id){ups.push(x);byId[x.f].el.classList.add('on');x.p.classList.add('hot');hot.push({x,rev:false});}
+      if(x.f===id){downs.push(x);byId[x.t].el.classList.add('on');x.p.classList.add('hot');hot.push({x,rev:false});}
+    });
+    setPackets(hot);
+    $('capStep').textContent=n.l;
+    $('capText').textContent=n.t;
+    showCard(n,ups,downs);
+  }
+
+  function showCard(n,ups,downs){
+    $('cTitle').textContent=n.full||n.l;
+    $('cRepo').textContent=n.repo?n.repo:(n.s||'');
+    const tags=$('cTags');tags.replaceChildren();
+    (n.tb||[]).forEach(t=>tags.appendChild(el('span','tag'+(t[1]?' '+t[1]:''),t[0])));
+    $('cDesc').textContent=n.t;
+    const f=$('cFacts');f.replaceChildren();(n.fb||[]).forEach(s=>f.appendChild(rich(s,'li')));
+    fill($('cUp'),ups,'f');fill($('cDown'),downs,'t');
+    $('card').hidden=false;
+  }
+  function fill(box,list,side){
+    box.replaceChildren();
+    if(!list.length){box.appendChild(el('span','empty','無'));return;}
+    list.forEach(x=>{
+      const other=byId[x[side]];
+      const b=el('button','link-btn',null,[el('span','k '+x.k,KNAME[x.k]),el('span','n',other.full||other.l),el('span','d',x.l)]);
+      b.type='button';b.addEventListener('click',()=>select(other.id));
+      box.appendChild(b);
+    });
+  }
+  $('cardClose').addEventListener('click',rest);
+  stage.addEventListener('click',()=>{if(mode==='sel') rest();});
+  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&mode!=='rest') rest();});
+
+  /* 情境播放 */
+  function play(id){
+    sc=S.find(s=>s.id===id);if(!sc) return;
+    step=0;playing=!reduce;mode='sc';$('card').hidden=true;
+    $('player').hidden=false;markChips();showStep();
+  }
+  function showStep(){
+    stopTimer();clearClasses();stage.classList.add('focus');
+    const cur=[];
+    sc.steps.forEach((st,i)=>{
+      if(i>step) return;
+      const r=findEdge(st[0],st[1]);
+      byId[st[0]].el.classList.add(i===step?'sel':'on');
+      byId[st[1]].el.classList.add(i===step?'sel':'on');
+      if(r){r.x.p.classList.add(i===step?'hot':'trail');if(i===step) cur.push(r);}
+    });
+    sc.steps.forEach((st,i)=>{if(i<step){[st[0],st[1]].forEach(id=>{if(!byId[id].el.classList.contains('sel')) byId[id].el.classList.add('on');});}});
+    setPackets(cur);
+    $('capStep').textContent=sc.name+' · 第 '+(step+1)+' / '+sc.steps.length+' 步';
+    const cap=$('capText');cap.replaceChildren(rich(sc.steps[step][2]));
+    $('pPlay').textContent=playing?'暫停':'播放';
+    if(playing){
+      if(step<sc.steps.length-1) timer=setTimeout(()=>{step++;showStep();},3600);
+      else {playing=false;$('pPlay').textContent='重播';}
+    }
+  }
+  $('pPrev').addEventListener('click',()=>{if(!sc) return;playing=false;step=Math.max(0,step-1);showStep();});
+  $('pNext').addEventListener('click',()=>{if(!sc) return;playing=false;step=Math.min(sc.steps.length-1,step+1);showStep();});
+  $('pPlay').addEventListener('click',()=>{if(!sc) return;if(!playing&&step>=sc.steps.length-1) step=0;playing=!playing;showStep();});
+  $('pStop').addEventListener('click',rest);
+
+  /* 控制列 */
+  const viewsBox=$('views'),kindsBox=$('kinds'),scBox=$('scenarios');
+  [{v:'g',name:'團隊協作'},{v:'p',name:'個人助理'}].forEach(o=>{
+    const b=el('button','chip view-'+o.v,o.name);b.type='button';b.dataset.v=o.v;
+    b.addEventListener('click',()=>{view=o.v;kind='all';applyFilters();rest();buildScenarioChips();});
+    viewsBox.appendChild(b);
+  });
+  [{v:'all',name:'全部'},{v:'fix',name:'協作'},{v:'http',name:'呼叫'},{v:'data',name:'脈絡'},{v:'ext',name:'外部'},{v:'bad',name:'管制'}].forEach(o=>{
+    const b=el('button','chip k-'+o.v,o.name);b.type='button';b.dataset.v=o.v;
+    b.addEventListener('click',()=>{kind=o.v;applyFilters();markChips();});
+    kindsBox.appendChild(b);
+  });
+  function buildScenarioChips(){
+    scBox.querySelectorAll('.chip').forEach(c=>c.remove());
+    S.filter(s=>s.m.indexOf(view)>=0).forEach(s=>{
+      const b=el('button','chip',s.name);b.type='button';b.dataset.v=s.id;
+      b.addEventListener('click',()=>{if(sc&&sc.id===s.id) rest();else play(s.id);});
+      scBox.appendChild(b);
+    });
+    markChips();
+  }
+  function markChips(){
+    viewsBox.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view?'true':'false'));
+    kindsBox.querySelectorAll('.chip').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===kind?'true':'false');b.hidden=b.dataset.v!=='all'&&!E.some(x=>inView(x)&&x.k===b.dataset.v);});
+    scBox.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',sc&&b.dataset.v===sc.id?'true':'false'));
+  }
+
+  applyFilters();buildScenarioChips();rest();
+
+})();
+</script>
+</body>
+</html>
