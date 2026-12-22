@@ -4,12 +4,19 @@
 
 ## 怎麼跑
 
-需求：Node.js 18 以上、已安裝並登入的 Claude Code（`claude` 指令可用）。
+需求：Node.js 18 以上、已安裝並登入的 Claude Code（`claude` 指令可用）。介面一律用 GitHub Pages：<https://wpohao.github.io/dashboard/Lab/comic4/>
 
-1. 雙擊 `start.cmd`（或在本資料夾執行 `node bridge.mjs`）
-2. 瀏覽器開 <http://127.0.0.1:8790/>
+**不用下載**：在終端機（cmd、PowerShell、Terminal 都可以）貼上這一行，再打開上面的網址：
 
-GitHub Pages 上的版本也能連到自己電腦上的橋接程式（第一次 Chrome 可能會詢問是否允許存取區域網路）；沒有執行橋接程式時只能看範例作品。
+```
+node -e "fetch('https://wpohao.github.io/dashboard/Lab/comic4/bridge.mjs').then(r=>r.text()).then(t=>import('data:text/javascript,'+encodeURIComponent(t)))"
+```
+
+**有這個資料夾時**：雙擊 `start.cmd`，它會啟動橋接程式並打開 GitHub 網頁。離線開發時也可以開 <http://127.0.0.1:8790/> 使用本機這份 `index.html`。
+
+第一次從 GitHub 網頁連本機時，Chrome 會詢問是否允許存取區域網路，按允許即可。沒有啟動橋接程式時只能看範例作品。
+
+做不到「打開網頁就能用」：瀏覽器不能啟動本機程式，也碰不到本機的 `claude`，一定要有一個本機程式先跑起來。
 
 ## 架構
 
@@ -30,9 +37,10 @@ GitHub Pages 上的版本也能連到自己電腦上的橋接程式（第一次 
 - `POST /comic` 只接受白名單來源：`127.0.0.1`／`localhost` 與 `https://wpohao.github.io`；其他網站無法借用你的 Claude 額度。
 - 一次只處理一則，超過 6 分鐘自動中止；網頁按「取消」時也會停掉 `claude`。
 
-## 耗時（2026-12-21 實測）
+## 耗時（2026-12-21～22 實測，各只測一則）
 
 | 模型 | 一則四格 |
 |---|---|
 | Opus（Claude Code 預設） | 約 2 分鐘 |
 | Sonnet | 約 1 分鐘 |
+| Haiku | 約 1.5 分鐘（沒有比較快） |

@@ -1,7 +1,9 @@
 // 四格漫畫本機橋接：把網頁的請求轉給本機已登入的 Claude Code CLI（claude -p）。
 // 只聽 127.0.0.1，只接受白名單來源，一次只畫一則。不需要任何 npm 套件。
 //   啟動：node bridge.mjs   （或雙擊 start.cmd）
-//   網址：http://127.0.0.1:8790/
+//   不下載直接啟動（網頁上的「複製啟動指令」）：
+//     node -e "fetch('https://wpohao.github.io/dashboard/Lab/comic4/bridge.mjs').then(r=>r.text()).then(t=>import('data:text/javascript,'+encodeURIComponent(t)))"
+//   介面：https://wpohao.github.io/dashboard/Lab/comic4/
 import http from 'node:http';
 import { spawn, execFile } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,7 +13,11 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.COMIC4_PORT || 8790);
 const HOST = '127.0.0.1';
-const DIR = path.dirname(fileURLToPath(import.meta.url));
+const PAGE_URL = 'https://wpohao.github.io/dashboard/Lab/comic4/';
+// 從本機檔案執行時順便提供本機版介面；從網址直接執行（data: URL）時沒有資料夾，就導向 GitHub 版介面
+const LOCAL_INDEX = import.meta.url.startsWith('file:')
+  ? path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.html')
+  : null;
 const MAX_CHARS = 200;
 const TIMEOUT_MS = 6 * 60 * 1000;
 const MODELS = new Set(['', 'sonnet', 'opus', 'haiku']);
@@ -201,8 +207,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    if (!LOCAL_INDEX || !fs.existsSync(LOCAL_INDEX)) {
+      res.writeHead(302, { Location: PAGE_URL });
+      return res.end();
+    }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    return fs.createReadStream(path.join(DIR, 'index.html')).pipe(res);
+    return fs.createReadStream(LOCAL_INDEX).pipe(res);
   }
 
   if (req.method === 'GET' && url.pathname === '/health') {
@@ -243,7 +253,11 @@ const server = http.createServer(async (req, res) => {
   sendJson(res, 404, { error: 'not found' }, origin);
 });
 
+server.on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? `port ${PORT} 已被占用，橋接程式可能已經在執行了。` : e.message);
+  process.exit(1);
+});
 server.listen(PORT, HOST, () => {
-  console.log(`四格漫畫橋接已啟動：http://${HOST}:${PORT}/`);
+  console.log(`四格漫畫橋接已啟動（127.0.0.1:${PORT}），請開啟：${PAGE_URL}`);
   console.log('按 Ctrl+C 結束。');
 });

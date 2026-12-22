@@ -36,6 +36,11 @@ select,input[type=text]{border:1.5px solid var(--line);border-radius:8px;padding
 .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin:10px 0 0}
 .hint code{background:#f5f5f4;padding:1px 5px;border-radius:4px;font-size:12px}
+#launch{display:none;margin-top:10px;padding-top:10px;border-top:1.5px dashed var(--line)}
+#launch .lbl{margin-top:0}
+.cmd{display:flex;gap:6px;align-items:stretch}
+.cmd code{flex:1;min-width:0;background:#1c1917;color:#fef08a;border-radius:8px;padding:8px 10px;font:12px/1.5 Consolas,"Cascadia Mono",monospace;word-break:break-all;user-select:all}
+.cmd .btn{flex:none;padding:6px 10px}
 details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10px}
 #stageWrap{position:relative}
 #toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -88,13 +93,18 @@ details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10
       <div class="lbl">模型</div>
       <select id="model">
         <option value="">Claude Code 預設</option>
-        <option value="opus">Opus（畫得最好，較慢）</option>
-        <option value="sonnet">Sonnet（較快）</option>
-        <option value="haiku">Haiku（最快，品質較普通）</option>
+        <option value="opus">Opus（畫得最好，約 2 分鐘）</option>
+        <option value="sonnet">Sonnet（較快，實測約 1 分鐘）</option>
+        <option value="haiku">Haiku（品質較普通）</option>
       </select>
 
       <button class="btn go" id="go" disabled>✏️ 畫成四格漫畫</button>
       <p class="hint" id="connHint"></p>
+      <div id="launch">
+        <div class="lbl">在終端機（命令提示字元、PowerShell 或 Terminal）貼上這一行，不用下載任何檔案：</div>
+        <div class="cmd"><code id="launchCmd"></code><button class="btn" id="copyCmd">複製</button></div>
+        <p class="hint">需要：已安裝並登入 <b>Claude Code</b>，以及 <b>Node.js 18 以上</b>。啟動後回到這頁，Chrome 若詢問「存取區域網路」請按允許。這行會下載本頁同一份公開的 <a id="bridgeSrc" target="_blank" rel="noopener">bridge.mjs</a> 在你電腦上執行（只聽 127.0.0.1，可先點開檢查），用的是你自己的 Claude 額度；按 Ctrl+C 結束。</p>
+      </div>
       <details>
         <summary>進階：橋接程式位址</summary>
         <div class="row" style="display:flex;gap:6px;margin-top:6px">
@@ -186,6 +196,19 @@ $('#layouts').addEventListener('click', (e) => {
   layout = b.dataset.v; setChip('#layouts', layout); render();
 });
 
+// ---------- 一行啟動指令 ----------
+const BRIDGE_SRC = location.protocol === 'https:'
+  ? new URL('bridge.mjs', location.href).href
+  : 'https://wpohao.github.io/dashboard/Lab/comic4/bridge.mjs';
+const LAUNCH_CMD = `node -e "fetch('${BRIDGE_SRC}').then(r=>r.text()).then(t=>import('data:text/javascript,'+encodeURIComponent(t)))"`;
+$('#launchCmd').textContent = LAUNCH_CMD;
+$('#bridgeSrc').href = BRIDGE_SRC;
+$('#copyCmd').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(LAUNCH_CMD); $('#copyCmd').textContent = '已複製 ✓'; }
+  catch { getSelection().selectAllChildren($('#launchCmd')); $('#copyCmd').textContent = '請按 Ctrl+C'; }
+  setTimeout(() => { $('#copyCmd').textContent = '複製'; }, 2000);
+});
+
 // ---------- 連線 ----------
 $('#bridgeUrl').value = bridge;
 $('#bridgeSave').addEventListener('click', () => {
@@ -209,8 +232,9 @@ async function checkHealth() {
     connected = false;
     conn.className = 'off';
     conn.querySelector('span').textContent = '未連線本機 Claude';
-    $('#connHint').innerHTML = '要自己產生漫畫，需要在<b>自己的電腦</b>上執行橋接程式：下載本頁資料夾，雙擊 <code>start.cmd</code>（或 <code>node bridge.mjs</code>），並先登入 Claude Code。沒連線時可以先看右邊的範例作品。';
+    $('#connHint').innerHTML = '要畫自己的故事，需要在<b>自己的電腦</b>上啟動橋接程式，讓這頁連到你本機的 Claude Code。沒連線時可以先看右邊的範例作品。';
   }
+  $('#launch').style.display = connected ? 'none' : 'block';
   updateCount();
 }
 checkHealth();
