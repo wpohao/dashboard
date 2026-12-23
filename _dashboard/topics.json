@@ -120,10 +120,12 @@
       "sources": [
         {
           "type": "files",
-          "dir": "Career",
-          "desc": {
-            "職能重疊分析.pdf": "4 頁對話整理：同時擔任 PL 與 BE，實際上包了 PL、BA、SA、BE、技術協調、對外技術窗口、ISO 文件管理七種職能。用角色負荷過重、關鍵人物依賴、責任與權限不對等三個概念拆解，並指出只看 BE 產出會低估協調與管理的貢獻。"
-          }
+          "dir": "Career"
+        },
+        {
+          "type": "files",
+          "dir": "../Career-local",
+          "localOnly": true
         }
       ]
     },
