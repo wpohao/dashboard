@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>四格漫畫產生器（本機 Claude）</title>
-<meta name="description" content="輸入 200 字以內的故事，由本機已登入的 Claude Code 拆成起承轉合四格、設計角色並用 SVG 作畫。對話框是正體中文、可拖曳可改字，可匯出 PNG。需在自己電腦執行橋接程式，未連線時可看範例作品。">
+<meta name="description" content="輸入 200 字以內的故事，由本機已登入的 Claude Code 拆成起承轉合四格、設計角色並用 SVG 作畫。對話框是正體中文、可拖曳可改字，可匯出 PNG，也能一鍵做成會動的 GIF。需在自己電腦執行橋接程式，未連線時可看範例作品。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
 <style>
 :root{--paper:#faf7f0;--ink:#1c1917;--muted:#78716c;--line:#e7e2d6;--pop:#facc15;--pri:#1c1917;--ok:#16a34a;--err:#dc2626;--sel:#f97316}
@@ -68,6 +68,15 @@ details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10
 #editor .x:hover{color:var(--err)}
 #editor .add{font-size:12.5px;margin-top:6px;padding:4px 10px;border-width:1.5px}
 #editor .empty{font-size:13px;color:var(--muted)}
+#gifDlg{border:2px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:16px 18px;width:min(640px,94vw);color:var(--ink)}
+#gifDlg::backdrop{background:rgba(28,25,23,.5)}
+#gifDlg h2{font-size:16px;margin:0 0 12px}
+#gifDlg .opts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
+#gifDlg .view{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;aspect-ratio:4/3;max-height:60vh;margin:12px auto;background:var(--paper);border-radius:8px;overflow:hidden}
+#gifDlg .view img{width:100%;height:100%;object-fit:contain}
+#gifDlg progress{width:60%;accent-color:var(--sel)}
+#gifDlg .foot{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+#gifInfo{flex:1}
 </style>
 </head>
 <body>
@@ -130,6 +139,7 @@ details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10
       <span id="meta"></span>
       <span class="sp"></span>
       <button class="btn" id="dlPng">⬇ PNG</button>
+      <button class="btn" id="dlGif" title="做成逐格播放、角色會動的 GIF">🎞 GIF</button>
       <button class="btn" id="dlSvg">⬇ SVG</button>
       <button class="btn" id="saveJson" title="存成 JSON，之後可再開啟繼續編輯">💾 存檔</button>
       <button class="btn" id="openJson">📂 開啟</button>
@@ -145,6 +155,17 @@ details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10
     </div>
   </section>
 </main>
+
+<dialog id="gifDlg">
+  <h2>🎞 做成會動的 GIF</h2>
+  <div class="opts">
+    <label>尺寸 <select id="gifSize"><option value="400">小 400×300</option><option value="600" selected>中 600×450</option><option value="800">大 800×600</option></select></label>
+    <label>速度 <select id="gifSpeed"><option value="0.75">慢</option><option value="1" selected>正常</option><option value="1.4">快</option></select></label>
+    <label><input type="checkbox" id="gifIntro" checked> 標題片頭</label>
+  </div>
+  <div class="view"><progress id="gifProg" max="1" value="0"></progress><img id="gifImg" alt="GIF 預覽" hidden></div>
+  <div class="foot"><span id="gifInfo"></span><button class="btn" id="gifSave" disabled>⬇ 下載 GIF</button><button class="btn" id="gifClose">關閉</button></div>
+</dialog>
 
 <script id="sample" type="application/json">{"title":"週五的小改動","characters":[{"id":"xm","name":"小明","look":"Q版2頭身工程師，深紫黑短髮加一根呆毛，戴圓框眼鏡，穿粉藍色帽T、深藍褲、白鞋"},{"id":"boss","name":"主管","look":"Q版2頭身主管，棕色旁分頭、棕色八字鬍，穿薰衣草紫西裝外套、白襯衫、粉紅領帶"}],"defs":"\u003clinearGradient id=\"g-xm-hood\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#b5dcff\"/>\u003cstop offset=\"1\" stop-color=\"#8ec5ff\"/>\u003c/linearGradient>\u003clinearGradient id=\"g-boss-suit\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#cdbff0\"/>\u003cstop offset=\"1\" stop-color=\"#a996dc\"/>\u003c/linearGradient>\u003clinearGradient id=\"g-wall\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#fff0f5\"/>\u003cstop offset=\"1\" stop-color=\"#ffd9e6\"/>\u003c/linearGradient>\u003clinearGradient id=\"g-monday\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#fffbe0\"/>\u003cstop offset=\"1\" stop-color=\"#ffe9b8\"/>\u003c/linearGradient>\u003cradialGradient id=\"g-panic\" cx=\"0.5\" cy=\"0.5\" r=\"0.7\">\u003cstop offset=\"0\" stop-color=\"#ffffff\"/>\u003cstop offset=\"1\" stop-color=\"#ffc9d9\"/>\u003c/radialGradient>\u003csymbol id=\"ch-xm-normal\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"87\" rx=\"5\" ry=\"7\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"87\" rx=\"5\" ry=\"7\" fill=\"#2b2440\"/>\u003ccircle cx=\"44\" cy=\"84\" r=\"2\" fill=\"#fff\"/>\u003ccircle cx=\"80\" cy=\"84\" r=\"2\" fill=\"#fff\"/>\u003cellipse cx=\"28\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".7\"/>\u003cellipse cx=\"92\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".7\"/>\u003cpath d=\"M54 106 Q60 111 66 106\" fill=\"none\" stroke=\"#a0505f\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-xm-sad\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M33 76 L49 70\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M71 70 L87 76\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"89\" rx=\"5\" ry=\"5\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"89\" rx=\"5\" ry=\"5\" fill=\"#2b2440\"/>\u003cpath d=\"M86 96 Q82 104 86 108 Q90 104 86 96Z\" fill=\"#8fd3ff\"/>\u003cellipse cx=\"28\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".5\"/>\u003cellipse cx=\"92\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".5\"/>\u003cpath d=\"M52 111 Q60 103 68 111\" fill=\"none\" stroke=\"#a0505f\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-xm-surprised\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 68 Q42 63 50 68\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 68 Q78 63 86 68\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"8\" fill=\"#fff\" stroke=\"#2b2440\" stroke-width=\"2\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"8\" fill=\"#fff\" stroke=\"#2b2440\" stroke-width=\"2\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"3\" fill=\"#2b2440\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"3\" fill=\"#2b2440\"/>\u003cellipse cx=\"60\" cy=\"110\" rx=\"6\" ry=\"8\" fill=\"#c2405a\"/>\u003cpath d=\"M104 44 Q98 54 104 58 Q110 54 104 44Z\" fill=\"#8fd3ff\" stroke=\"#5aa8d8\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-xm-angry\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#6b7aa8\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#fff\" stroke=\"#b9b9d0\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-xm-hood)\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003cpath d=\"M52 128 L60 145 L68 128\" fill=\"none\" stroke=\"#5a86c9\" stroke-width=\"2\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M10 80 Q6 22 60 20 Q114 22 110 80 Q104 52 90 44 Q80 58 58 54 Q44 60 30 50 Q16 60 10 80Z\" fill=\"#3d3a5c\"/>\u003cpath d=\"M58 21 Q64 6 76 12\" fill=\"none\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M33 70 L50 78\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 78 L87 70\" stroke=\"#3d3a5c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"88\" rx=\"5\" ry=\"6\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"88\" rx=\"5\" ry=\"6\" fill=\"#2b2440\"/>\u003cellipse cx=\"28\" cy=\"102\" rx=\"8\" ry=\"4\" fill=\"#ff8fae\" opacity=\".8\"/>\u003cellipse cx=\"92\" cy=\"102\" rx=\"8\" ry=\"4\" fill=\"#ff8fae\" opacity=\".8\"/>\u003cpath d=\"M49 104 Q60 98 71 104 Q66 118 60 118 Q54 118 49 104Z\" fill=\"#c2405a\"/>\u003cpath d=\"M92 30 L98 36 M104 30 L98 36 M98 24 L98 32 M98 40 L98 48 M88 36 L96 36 M100 36 L108 36\" stroke=\"#ff4d6d\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003ccircle cx=\"42\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003ccircle cx=\"78\" cy=\"87\" r=\"13\" fill=\"none\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003cpath d=\"M55 87 L65 87\" stroke=\"#7a5c9e\" stroke-width=\"2.5\"/>\u003c/symbol>\u003csymbol id=\"ch-boss-normal\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-boss-suit)\" stroke=\"#7a66b0\" stroke-width=\"2\"/>\u003cpath d=\"M50 126 L60 152 L70 126 Z\" fill=\"#fff\"/>\u003cpath d=\"M57 130 L63 130 L65 150 L60 158 L55 150 Z\" fill=\"#ff7fa8\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M11 74 Q12 22 62 22 Q108 24 109 74 Q104 44 74 40 Q44 40 32 56 Q20 58 11 74Z\" fill=\"#8a5a3c\"/>\u003cpath d=\"M40 30 Q56 22 80 30\" fill=\"none\" stroke=\"#a87554\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 76 L50 76\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 76 L86 76\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cellipse cx=\"42\" cy=\"88\" rx=\"4.5\" ry=\"6\" fill=\"#2b2440\"/>\u003cellipse cx=\"78\" cy=\"88\" rx=\"4.5\" ry=\"6\" fill=\"#2b2440\"/>\u003ccircle cx=\"43.5\" cy=\"86\" r=\"1.8\" fill=\"#fff\"/>\u003ccircle cx=\"79.5\" cy=\"86\" r=\"1.8\" fill=\"#fff\"/>\u003cellipse cx=\"28\" cy=\"100\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".6\"/>\u003cellipse cx=\"92\" cy=\"100\" rx=\"7\" ry=\"4\" fill=\"#ffaac4\" opacity=\".6\"/>\u003cpath d=\"M44 102 Q52 95 60 100 Q68 95 76 102 Q68 106 60 103 Q52 106 44 102Z\" fill=\"#8a5a3c\"/>\u003cpath d=\"M55 111 Q60 114 65 111\" fill=\"none\" stroke=\"#a0505f\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003c/symbol>\u003csymbol id=\"ch-boss-happy\" viewBox=\"0 0 120 200\">\u003cellipse cx=\"60\" cy=\"197\" rx=\"36\" ry=\"4\" fill=\"#000\" opacity=\".12\"/>\u003crect x=\"44\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003crect x=\"63\" y=\"172\" width=\"13\" height=\"24\" rx=\"6\" fill=\"#4a4a6a\"/>\u003cellipse cx=\"49\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cellipse cx=\"71\" cy=\"196\" rx=\"10\" ry=\"4\" fill=\"#8a5a3c\"/>\u003cpath d=\"M30 180 Q28 128 60 124 Q92 128 90 180 Z\" fill=\"url(#g-boss-suit)\" stroke=\"#7a66b0\" stroke-width=\"2\"/>\u003cpath d=\"M50 126 L60 152 L70 126 Z\" fill=\"#fff\"/>\u003cpath d=\"M57 130 L63 130 L65 150 L60 158 L55 150 Z\" fill=\"#ff7fa8\"/>\u003ccircle cx=\"28\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"92\" cy=\"162\" r=\"9\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"1.5\"/>\u003ccircle cx=\"60\" cy=\"76\" r=\"50\" fill=\"#ffe3cf\" stroke=\"#e0a988\" stroke-width=\"2\"/>\u003cpath d=\"M11 74 Q12 22 62 22 Q108 24 109 74 Q104 44 74 40 Q44 40 32 56 Q20 58 11 74Z\" fill=\"#8a5a3c\"/>\u003cpath d=\"M40 30 Q56 22 80 30\" fill=\"none\" stroke=\"#a87554\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 72 Q42 68 50 72\" fill=\"none\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 72 Q78 68 86 72\" fill=\"none\" stroke=\"#6b4329\" stroke-width=\"3\" stroke-linecap=\"round\"/>\u003cpath d=\"M34 90 Q42 80 50 90\" fill=\"none\" stroke=\"#2b2440\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M70 90 Q78 80 86 90\" fill=\"none\" stroke=\"#2b2440\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003cellipse cx=\"28\" cy=\"100\" rx=\"8\" ry=\"5\" fill=\"#ff9dbb\" opacity=\".8\"/>\u003cellipse cx=\"92\" cy=\"100\" rx=\"8\" ry=\"5\" fill=\"#ff9dbb\" opacity=\".8\"/>\u003cpath d=\"M50 107 Q60 124 70 107 Z\" fill=\"#e05a7a\"/>\u003cpath d=\"M44 102 Q52 95 60 100 Q68 95 76 102 Q68 106 60 103 Q52 106 44 102Z\" fill=\"#8a5a3c\"/>\u003c/symbol>","panels":[{"narration":"週五 17:55","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-wall)\"/>\u003crect y=\"245\" width=\"400\" height=\"55\" fill=\"#ffe9c9\"/>\u003cline x1=\"0\" y1=\"245\" x2=\"400\" y2=\"245\" stroke=\"#f0c9a0\" stroke-width=\"2\"/>\u003ccircle cx=\"200\" cy=\"40\" r=\"16\" fill=\"#fff\" stroke=\"#ffa3c0\" stroke-width=\"3\"/>\u003cpath d=\"M200 40 L200 28 M200 40 L208 44\" stroke=\"#7a5c9e\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003crect x=\"0\" y=\"190\" width=\"60\" height=\"60\" rx=\"6\" fill=\"#e8c9a0\"/>\u003crect x=\"8\" y=\"150\" width=\"44\" height=\"34\" rx=\"5\" fill=\"#7a7aa0\"/>\u003crect x=\"12\" y=\"154\" width=\"36\" height=\"26\" rx=\"3\" fill=\"#c9ecff\"/>\u003cpath d=\"M360 245 L350 205 L380 205 L370 245Z\" fill=\"#ffb3c7\"/>\u003ccircle cx=\"358\" cy=\"190\" r=\"12\" fill=\"#a8e6b8\"/>\u003ccircle cx=\"374\" cy=\"186\" r=\"11\" fill=\"#8fd9a3\"/>\u003ccircle cx=\"366\" cy=\"176\" r=\"10\" fill=\"#a8e6b8\"/>\u003cuse href=\"#ch-xm-normal\" x=\"50\" y=\"95\" width=\"120\" height=\"200\"/>\u003cuse href=\"#ch-boss-normal\" x=\"230\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"boss","text":"上線前再改一個小地方就好","kind":"speech","x":290,"y":55,"tx":290,"ty":202},{"speaker":"xm","text":"包包都背好了耶…","kind":"thought","x":100,"y":62,"tx":110,"ty":200}]},{"narration":"按下部署……","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-panic)\"/>\u003cg stroke=\"#ff9dbb\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".7\">\u003cline x1=\"0\" y1=\"120\" x2=\"50\" y2=\"140\"/>\u003cline x1=\"0\" y1=\"200\" x2=\"45\" y2=\"195\"/>\u003cline x1=\"0\" y1=\"280\" x2=\"55\" y2=\"250\"/>\u003cline x1=\"400\" y1=\"110\" x2=\"380\" y2=\"125\"/>\u003cline x1=\"230\" y1=\"300\" x2=\"220\" y2=\"265\"/>\u003cline x1=\"130\" y1=\"300\" x2=\"135\" y2=\"275\"/>\u003c/g>\u003crect x=\"200\" y=\"232\" width=\"200\" height=\"68\" fill=\"#e8c9a0\"/>\u003crect x=\"240\" y=\"130\" width=\"140\" height=\"95\" rx=\"10\" fill=\"#5a5a80\"/>\u003crect x=\"248\" y=\"138\" width=\"124\" height=\"79\" rx=\"5\" fill=\"#ff6b81\"/>\u003ctext x=\"310\" y=\"175\" font-size=\"22\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">ERROR\u003c/text>\u003ctext x=\"310\" y=\"202\" font-size=\"22\" fill=\"#fff\" text-anchor=\"middle\">✕ ✕ ✕\u003c/text>\u003crect x=\"300\" y=\"225\" width=\"20\" height=\"10\" fill=\"#5a5a80\"/>\u003ctext x=\"330\" y=\"120\" font-size=\"26\" font-weight=\"bold\" fill=\"#ff4d6d\" text-anchor=\"middle\" transform=\"rotate(-10 330 120)\">嗶嗶嗶！！\u003c/text>\u003cuse href=\"#ch-xm-surprised\" x=\"80\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"xm","text":"系統整個掛了！？","kind":"shout","x":150,"y":60,"tx":140,"ty":203}]},{"narration":"週一早上","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-monday)\"/>\u003crect y=\"245\" width=\"400\" height=\"55\" fill=\"#ffe0b0\"/>\u003crect x=\"165\" y=\"112\" width=\"70\" height=\"70\" rx=\"6\" fill=\"#c9ecff\" stroke=\"#fff\" stroke-width=\"5\"/>\u003cline x1=\"200\" y1=\"112\" x2=\"200\" y2=\"182\" stroke=\"#fff\" stroke-width=\"4\"/>\u003ccircle cx=\"220\" cy=\"132\" r=\"10\" fill=\"#ffd966\"/>\u003cpath d=\"M370 150 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4z\" fill=\"#ffd966\"/>\u003cpath d=\"M225 210 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z\" fill=\"#ffb3c7\"/>\u003cg stroke=\"#a0a0c8\" stroke-width=\"2\" opacity=\".6\">\u003cline x1=\"60\" y1=\"130\" x2=\"60\" y2=\"150\"/>\u003cline x1=\"80\" y1=\"120\" x2=\"80\" y2=\"145\"/>\u003cline x1=\"140\" y1=\"120\" x2=\"140\" y2=\"145\"/>\u003c/g>\u003cuse href=\"#ch-xm-sad\" x=\"40\" y=\"95\" width=\"120\" height=\"200\"/>\u003cuse href=\"#ch-boss-happy\" x=\"240\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"boss","text":"沒關係，本來就要回滾～","kind":"speech","x":290,"y":55,"tx":300,"ty":205},{"speaker":"xm","text":"我整個週末都在愧疚…","kind":"thought","x":105,"y":62,"tx":100,"ty":205}]},{"narration":"真相是……","art":"\u003crect width=\"400\" height=\"300\" fill=\"url(#g-wall)\"/>\u003crect y=\"245\" width=\"400\" height=\"55\" fill=\"#ffe9c9\"/>\u003cg stroke=\"#ff7fa8\" stroke-width=\"3\" stroke-linecap=\"round\">\u003cline x1=\"18\" y1=\"140\" x2=\"34\" y2=\"155\"/>\u003cline x1=\"12\" y1=\"175\" x2=\"32\" y2=\"178\"/>\u003cline x1=\"168\" y1=\"140\" x2=\"152\" y2=\"155\"/>\u003c/g>\u003ctext x=\"200\" y=\"230\" font-size=\"28\" font-weight=\"bold\" fill=\"#ff4d6d\" text-anchor=\"middle\" transform=\"rotate(-8 200 230)\">碰！\u003c/text>\u003cpath d=\"M375 150 c-6 -10 -20 -2 -10 10 l10 10 l10 -10 c10 -12 -4 -20 -10 -10z\" fill=\"#ff9dbb\"/>\u003cpath d=\"M232 130 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z\" fill=\"#ffd966\"/>\u003cuse href=\"#ch-xm-angry\" x=\"40\" y=\"95\" width=\"120\" height=\"200\"/>\u003cuse href=\"#ch-boss-happy\" x=\"240\" y=\"95\" width=\"120\" height=\"200\"/>","bubbles":[{"speaker":"boss","text":"其實那改動我根本沒合併啦","kind":"speech","x":290,"y":55,"tx":300,"ty":205},{"speaker":"xm","text":"那到底是誰弄掛的啦！","kind":"shout","x":105,"y":62,"tx":100,"ty":205}]}]}</script>
 <script>
@@ -573,6 +594,314 @@ $('#fileIn').addEventListener('change', async (e) => {
   try { loadComic(JSON.parse(await f.text()), false); showErr(''); } catch { showErr('無法讀取這個檔案。'); }
   e.target.value = '';
 });
+
+// ---------- GIF 動畫 ----------
+// 逐格播放：角色依表情動作、對話框依序彈出。全部在瀏覽器內完成，不需要連線本機 Claude。
+const GIF_FPS = 10;
+const EMOTION_RE = /^#ch-(.+)-(normal|happy|sad|angry|surprised|shy)$/;
+let gifJob = null, gifBlob = null, gifUrl = '';
+
+// 在 node 外包一層 <g> 供動畫用；原本的 transform 移到最外層，動作才會以角色自己的腳底為基準
+function wrapForMotion(node) {
+  const outer = el('g'), inner = el('g', {}, outer);
+  if (node.hasAttribute('transform')) { outer.setAttribute('transform', node.getAttribute('transform')); node.removeAttribute('transform'); }
+  node.replaceWith(outer);
+  inner.appendChild(node);
+  return inner;
+}
+function num(node, name, def) { const v = parseFloat(node.getAttribute(name)); return Number.isFinite(v) ? v : def; }
+
+function actorOf(use) {
+  const m = EMOTION_RE.exec(use.getAttribute('href') || use.getAttribute('xlink:href') || '');
+  if (!m) return null;
+  const w = num(use, 'width', 120), h = num(use, 'height', 200);
+  return { id: m[1], mood: m[2], px: num(use, 'x', 0) + w / 2, py: num(use, 'y', 0) + h, k: h / 200, g: wrapForMotion(use) };
+}
+
+function buildScene(p, pi, speed) {
+  const root = el('g');
+  el('rect', { width: PW, height: PH, fill: '#ffffff' }, root);
+  const art = el('g', {}, root);
+  const frag = sanitize(p.art);
+  if (frag) art.appendChild(frag);
+  const actors = [...art.querySelectorAll('use')].map(actorOf).filter(Boolean);
+  // 大字的 <text> 視為漫畫音效字，讓它跳動
+  const sfx = [...art.querySelectorAll('text')].filter((t) => num(t, 'font-size', 0) >= 24)
+    .map((t) => ({ px: num(t, 'x', 0), py: num(t, 'y', 0), g: wrapForMotion(t) }));
+  if (p.narration) drawNarration(root, p.narration);
+
+  const idOf = (s) => ((comic.characters || []).find((c) => c.name === s) || { id: s }).id;
+  let t = 0.6;
+  const bubbles = p.bubbles.map((b, bi) => {
+    drawBubble(root, pi, bi);
+    const g = root.lastChild;
+    g.querySelectorAll('.ui').forEach((n) => n.remove());
+    const dur = (0.9 + 0.1 * charLen(b.text || '')) / speed;
+    const o = { g, who: idOf(b.speaker), px: b.tx, py: b.ty, from: t, to: t + dur };
+    t += dur;
+    return o;
+  });
+  if (!bubbles.length) t += 1.2 / speed;
+  el('rect', { width: PW, height: PH, fill: 'none', stroke: '#1c1917', 'stroke-width': 4 }, root);
+  return { root, actors, sfx, bubbles, dur: t + 0.5 / speed };
+}
+
+function buildTitleScene(speed) {
+  const root = el('g');
+  el('rect', { width: PW, height: PH, fill: '#facc15' }, root);
+  el('rect', { y: 262, width: PW, height: 38, fill: '#1c1917' }, root);
+  const text = comic.title || '四格漫畫';
+  const t = el('text', { x: PW / 2, y: 74, 'text-anchor': 'middle', 'font-size': Math.min(40, 350 / Math.max(charLen(text), 1)), 'font-weight': 800, fill: '#1c1917' }, root);
+  t.textContent = text;
+  // 每個角色挑一個劇情裡真的有畫的表情出場
+  const used = new Map();
+  for (const m of (comic.defs || '').matchAll(/id=["']ch-([^"']+)-(normal|happy|sad|angry|surprised|shy)["']/g)) {
+    if (!used.has(m[1]) || m[2] === 'happy') used.set(m[1], m[2]);
+  }
+  const cast = [...used].slice(0, 3), step = PW / (cast.length + 1);
+  const actors = cast.map(([id, mood], i) => {
+    const u = el('use', { href: `#ch-${id}-${mood}`, x: step * (i + 1) - 54, y: 100, width: 108, height: 180 }, root);
+    return { ...actorOf(u), mood: 'happy' };
+  });
+  el('rect', { width: PW, height: PH, fill: 'none', stroke: '#1c1917', 'stroke-width': 4 }, root);
+  return { root, actors, sfx: [], bubbles: [], dur: 1.6 / speed };
+}
+
+function motion(mood, t, f, talking) {
+  const S = Math.sin, PI2 = Math.PI * 2, jitter = f % 2 ? 1 : -1;
+  let dx = 0, dy = 0, rot = 0, sy = 1 + 0.012 * S(PI2 * t / 1.6);
+  if (mood === 'happy') dy = -9 * Math.abs(S(Math.PI * t * 1.5));
+  else if (mood === 'angry') dx = 2.5 * jitter;
+  else if (mood === 'sad') { rot = 2 * S(PI2 * t / 2.4); sy -= 0.015; }
+  else if (mood === 'shy') rot = 3 * S(PI2 * t / 1.4);
+  else if (mood === 'surprised') { if (t > 0.4 && t < 0.9) dy = -22 * S(Math.PI * (t - 0.4) / 0.5); else dx = 1.2 * jitter; }
+  if (talking) { dy -= 5 * Math.abs(S(Math.PI * t * 2.2)); sy += 0.02 * S(PI2 * t * 2.2); }
+  return { dx, dy, rot, sy };
+}
+const r2 = (n) => Math.round(n * 1000) / 1000;
+
+function poseScene(sc, f) {
+  const t = f / GIF_FPS;
+  for (const a of sc.actors) {
+    const talking = sc.bubbles.some((b) => b.who === a.id && t >= b.from && t < b.to - 0.3);
+    const m = motion(a.mood, t, f, talking);
+    a.g.setAttribute('transform', `translate(${r2(a.px + m.dx * a.k)} ${r2(a.py + m.dy * a.k)}) rotate(${r2(m.rot)}) scale(1 ${r2(m.sy)}) translate(${-a.px} ${-a.py})`);
+  }
+  for (const s of sc.sfx) {
+    const k = f % 4 < 2 ? 1.05 : 0.97;
+    s.g.setAttribute('transform', `translate(${s.px} ${s.py}) scale(${k}) translate(${-s.px} ${-s.py})`);
+  }
+  for (const b of sc.bubbles) {
+    const q = Math.min((t - b.from) / 0.3, 1);
+    if (q < 0) { b.g.setAttribute('display', 'none'); continue; }
+    b.g.removeAttribute('display');
+    // 從說話者嘴邊彈出，略為過衝再回彈
+    const k = q >= 1 ? 1 : Math.max(0.2, 1 + 2.7 * (q - 1) ** 3 + 1.7 * (q - 1) ** 2);
+    b.g.setAttribute('transform', `translate(${b.px} ${b.py}) scale(${r2(k)}) translate(${-b.px} ${-b.py})`);
+  }
+}
+
+function drawScene(ctx, sc, defsXml, W, H, xOff) {
+  const body = new XMLSerializer().serializeToString(sc.root);
+  const xml = `<svg xmlns="${NS}" viewBox="0 0 ${PW} ${PH}" width="${W}" height="${H}" font-family='${FONT}'>${defsXml}${body}</svg>`;
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => { ctx.drawImage(img, xOff, 0, W, H); URL.revokeObjectURL(url); resolve(); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('畫面轉檔失敗')); };
+    img.src = url;
+  });
+}
+
+// 色盤：統計代表畫面的顏色，反覆切開誤差最大的一群，最多 255 色（索引 255 留給透明）
+const cellOf = (d, i) => ((d[i] >> 2) << 12) | ((d[i + 1] >> 2) << 6) | (d[i + 2] >> 2);
+function buildPalette(images) {
+  const N = 1 << 18, cnt = new Float64Array(N), sum = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
+  for (const d of images) for (let i = 0; i < d.length; i += 4) {
+    const c = cellOf(d, i); cnt[c]++;
+    for (let k = 0; k < 3; k++) sum[k][c] += d[i + k];
+  }
+  const pts = [];
+  // 權重取平方根，避免大面積背景把小面積的重點色（嘴巴、腮紅）吃掉
+  for (let c = 0; c < N; c++) if (cnt[c]) pts.push([sum[0][c] / cnt[c], sum[1][c] / cnt[c], sum[2][c] / cnt[c], Math.sqrt(cnt[c])]);
+  const stat = (list) => {
+    let w = 0; const s = [0, 0, 0], q = [0, 0, 0];
+    for (const p of list) { w += p[3]; for (let k = 0; k < 3; k++) { s[k] += p[k] * p[3]; q[k] += p[k] * p[k] * p[3]; } }
+    const v = s.map((x, k) => q[k] - x * x / w), axis = v.indexOf(Math.max(...v));
+    return { list, mean: s.map((x) => x / w), axis, err: list.length > 1 ? v[axis] : 0 };
+  };
+  const boxes = [stat(pts)];
+  while (boxes.length < 253) {
+    let bi = 0;
+    boxes.forEach((b, i) => { if (b.err > boxes[bi].err) bi = i; });
+    const b = boxes[bi];
+    if (b.err < 1e-3) break;
+    const lo = [], hi = [];
+    for (const p of b.list) (p[b.axis] <= b.mean[b.axis] ? lo : hi).push(p);
+    if (!lo.length || !hi.length) { b.err = 0; continue; }
+    boxes.splice(bi, 1, stat(lo), stat(hi));
+  }
+  return [[255, 255, 255], [28, 25, 23], ...boxes.map((b) => b.mean.map(Math.round))];
+}
+function makeMapper(pal) {
+  const cache = new Int16Array(1 << 18).fill(-1);
+  return (d) => {
+    const out = new Uint8Array(d.length / 4);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const c = cellOf(d, i);
+      if (cache[c] < 0) {
+        const r = (c >> 12) * 255 / 63, g = ((c >> 6) & 63) * 255 / 63, b = (c & 63) * 255 / 63;
+        let best = 0, bd = Infinity;
+        for (let k = 0; k < pal.length; k++) {
+          const e = (pal[k][0] - r) ** 2 + (pal[k][1] - g) ** 2 + (pal[k][2] - b) ** 2;
+          if (e < bd) { bd = e; best = k; }
+        }
+        cache[c] = best;
+      }
+      out[j] = cache[c];
+    }
+    return out;
+  };
+}
+
+// GIF89a 編碼：只寫有變動的矩形，矩形內沒變的像素用透明色，檔案小很多
+class GifWriter {
+  constructor(w, h, pal) {
+    this.w = w; this.h = h; this.buf = new Uint8Array(1 << 20); this.n = 0;
+    this.prev = null; this.pending = null; this.dict = new Int16Array(1 << 20);
+    this.str('GIF89a'); this.u16(w); this.u16(h); this.u8(0xF7); this.u8(0); this.u8(0);
+    for (let i = 0; i < 256; i++) for (let k = 0; k < 3; k++) this.u8(pal[i] ? pal[i][k] : 0);
+    this.u8(0x21); this.u8(0xFF); this.u8(11); this.str('NETSCAPE2.0'); this.u8(3); this.u8(1); this.u16(0); this.u8(0);
+  }
+  u8(b) {
+    if (this.n === this.buf.length) { const nb = new Uint8Array(this.n * 2); nb.set(this.buf); this.buf = nb; }
+    this.buf[this.n++] = b;
+  }
+  u16(v) { this.u8(v & 255); this.u8((v >> 8) & 255); }
+  str(s) { for (const c of s) this.u8(c.charCodeAt(0)); }
+  frame(idx, cs) {
+    const { w, h, prev } = this;
+    let x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1;
+    if (prev) {
+      x0 = w; y0 = h; x1 = -1; y1 = -1;
+      for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (idx[i] !== prev[i]) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      if (x1 < 0) { this.pending.cs += cs; return; } // 完全沒變：延長上一張
+    }
+    this.flush();
+    const fw = x1 - x0 + 1, fh = y1 - y0 + 1, px = new Uint8Array(fw * fh);
+    for (let y = 0, o = 0; y < fh; y++) for (let x = 0, i = (y + y0) * w + x0; x < fw; x++, i++) px[o++] = prev && idx[i] === prev[i] ? 255 : idx[i];
+    this.pending = { x0, y0, fw, fh, px, cs };
+    this.prev = idx;
+  }
+  flush() {
+    const p = this.pending; if (!p) return;
+    this.pending = null;
+    this.u8(0x21); this.u8(0xF9); this.u8(4); this.u8(0x05); this.u16(p.cs); this.u8(255); this.u8(0);
+    this.u8(0x2C); this.u16(p.x0); this.u16(p.y0); this.u16(p.fw); this.u16(p.fh); this.u8(0);
+    this.lzw(p.px);
+  }
+  lzw(px) {
+    const CLEAR = 256, END = 257, dict = this.dict, block = new Uint8Array(255);
+    let bn = 0, acc = 0, bits = 0, size = 9, next = 258;
+    const byte = (b) => { block[bn++] = b; if (bn === 255) dump(); };
+    const dump = () => { if (!bn) return; this.u8(bn); for (let i = 0; i < bn; i++) this.u8(block[i]); bn = 0; };
+    const emit = (c) => { acc |= c << bits; bits += size; while (bits >= 8) { byte(acc & 255); acc >>>= 8; bits -= 8; } };
+    this.u8(8);
+    dict.fill(0); emit(CLEAR);
+    let cur = px[0];
+    for (let i = 1; i < px.length; i++) {
+      const key = (cur << 8) | px[i], hit = dict[key];
+      if (hit) { cur = hit; continue; }
+      emit(cur);
+      if (next < 4096) {
+        if (next === 1 << size) size++;
+        dict[key] = next++;
+      } else { emit(CLEAR); dict.fill(0); size = 9; next = 258; }
+      cur = px[i];
+    }
+    emit(cur);
+    if (next === 1 << size && size < 12) size++;
+    emit(END);
+    if (bits) byte(acc & 255);
+    dump(); this.u8(0);
+  }
+  finish() { this.flush(); this.u8(0x3B); return new Blob([this.buf.subarray(0, this.n)], { type: 'image/gif' }); }
+}
+
+async function makeGif({ width, speed, intro }, job, onProgress) {
+  const W = width, H = width * PH / PW;
+  const defs = el('defs'), d = sanitize(comic.defs);
+  if (d) defs.appendChild(d);
+  const defsXml = new XMLSerializer().serializeToString(defs);
+  // 先把場景全部建好，之後就與畫面上的編輯無關
+  const scenes = comic.panels.map((p, i) => buildScene(p, i, speed));
+  scenes[3].dur += 1.2 / speed; // 笑點多停一下再循環
+  if (intro) scenes.unshift(buildTitleScene(speed));
+
+  const mk = () => Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
+  const ctx = mk(), last = mk();
+  const check = () => { if (job.cancelled) throw new DOMException('已取消', 'AbortError'); };
+
+  const keys = [];
+  for (const sc of scenes) {
+    check();
+    poseScene(sc, Math.round(sc.dur * GIF_FPS));
+    await drawScene(ctx, sc, defsXml, W, H, 0);
+    keys.push(ctx.getImageData(0, 0, W, H).data);
+  }
+  const pal = buildPalette(keys), map = makeMapper(pal), gif = new GifWriter(W, H, pal);
+
+  const counts = scenes.map((s) => Math.round(s.dur * GIF_FPS)), total = counts.reduce((a, b) => a + b, 0);
+  let done = 0;
+  for (let si = 0; si < scenes.length; si++) {
+    for (let f = 0; f < counts[si]; f++) {
+      check();
+      poseScene(scenes[si], f);
+      let off = 0;
+      if (si && f < 3) { // 換格：新的一格從右邊推進來
+        off = Math.round(W * [0.6, 0.25, 0.06][f]);
+        ctx.drawImage(last.canvas, off - W, 0);
+      }
+      await drawScene(ctx, scenes[si], defsXml, W, H, off);
+      gif.frame(map(ctx.getImageData(0, 0, W, H).data), 100 / GIF_FPS);
+      onProgress(++done / total);
+    }
+    last.drawImage(ctx.canvas, 0, 0);
+  }
+  return { blob: gif.finish(), seconds: total / GIF_FPS };
+}
+
+async function runGif() {
+  if (gifJob) gifJob.cancelled = true;
+  const job = gifJob = { cancelled: false };
+  const prog = $('#gifProg'), info = $('#gifInfo');
+  gifBlob = null; $('#gifSave').disabled = true; $('#gifImg').hidden = true;
+  prog.hidden = false; prog.value = 0; info.textContent = '製作中…';
+  try {
+    const { blob, seconds } = await makeGif(
+      { width: +$('#gifSize').value, speed: +$('#gifSpeed').value, intro: $('#gifIntro').checked },
+      job, (p) => { prog.value = p; info.textContent = `製作中… ${Math.round(p * 100)}%`; });
+    if (job.cancelled) return;
+    gifBlob = blob;
+    if (gifUrl) URL.revokeObjectURL(gifUrl);
+    gifUrl = URL.createObjectURL(blob);
+    $('#gifImg').src = gifUrl; $('#gifImg').hidden = false;
+    $('#gifSave').disabled = false;
+    info.textContent = `${seconds.toFixed(1)} 秒，${(blob.size / 1048576).toFixed(1)} MB，會自動循環播放`;
+  } catch (e) {
+    if (job.cancelled) return;
+    info.textContent = 'GIF 製作失敗：' + e.message;
+  } finally {
+    if (gifJob === job) { gifJob = null; prog.hidden = true; }
+  }
+}
+$('#dlGif').addEventListener('click', () => { if (comic) { $('#gifDlg').showModal(); runGif(); } });
+['#gifSize', '#gifSpeed', '#gifIntro'].forEach((s) => $(s).addEventListener('change', runGif));
+$('#gifSave').addEventListener('click', () => { if (gifBlob) download(gifBlob, fileName('gif')); });
+$('#gifClose').addEventListener('click', () => $('#gifDlg').close());
+$('#gifDlg').addEventListener('close', () => { if (gifJob) gifJob.cancelled = true; });
 
 // ---------- 啟動：上次的作品，沒有就顯示範例 ----------
 let last = null;
